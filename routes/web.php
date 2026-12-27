@@ -1,0 +1,125 @@
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\BonoController;
+use App\Http\Controllers\BonoPlantillaController;
+use App\Http\Controllers\CabinaController;
+use App\Http\Controllers\CategoriaProductoController;
+use App\Http\Controllers\CategoriaTratamientoController;
+use App\Http\Controllers\CitaController;
+use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\ConfiguracionController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmpleadoController;
+use App\Http\Controllers\ProductoController;
+use App\Http\Controllers\ProveedorController;
+use App\Http\Controllers\ReporteController;
+use App\Http\Controllers\SistemaController;
+use App\Http\Controllers\TratamientoController;
+use App\Http\Controllers\UsuarioController;
+use App\Http\Controllers\VentaController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
+});
+
+// Auth
+Route::middleware('guest')->group(function () {
+    Route::get('login', [LoginController::class, 'showLogin'])->name('login');
+    Route::post('login', [LoginController::class, 'login']);
+});
+Route::post('logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
+
+// Zona autenticada (todos los roles: admin, recepcionista, cajero, profesional)
+Route::middleware('auth')->group(function () {
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    /* ======= Lectura y operación básica (todos los roles) ======= */
+    Route::get('clientes', [ClienteController::class, 'index'])->name('clientes.index');
+    Route::get('citas/lista', [CitaController::class, 'lista'])->name('citas.lista');
+    Route::get('citas', [CitaController::class, 'index'])->name('citas.index');
+    Route::get('bonos', [BonoController::class, 'index'])->name('bonos.index');
+    Route::get('tratamientos', [TratamientoController::class, 'index'])->name('tratamientos.index');
+    Route::get('productos', [ProductoController::class, 'index'])->name('productos.index');
+
+    /* ======= Agenda: crear/editar/reprogramar citas (admin, recepcionista) ======= */
+    Route::middleware('role:admin,recepcionista')->group(function () {
+        Route::post('citas/{cita}/reprogramar', [CitaController::class, 'reprogramar'])->name('citas.reprogramar');
+        Route::resource('citas', CitaController::class)->only(['create', 'store', 'edit', 'update']);
+    });
+
+    /* ======= Cambio de estado de citas (admin, recepcionista, profesional — propio) ======= */
+    Route::middleware('role:admin,recepcionista,profesional')->group(function () {
+        Route::post('citas/{cita}/estado', [CitaController::class, 'cambiarEstado'])->name('citas.estado');
+    });
+
+    /* ======= Atención al cliente y caja (admin, recepcionista, cajero) ======= */
+    Route::middleware('role:admin,recepcionista,cajero')->group(function () {
+        Route::resource('clientes', ClienteController::class)->only(['create', 'store', 'edit', 'update']);
+
+        Route::get('ventas/tpv', [VentaController::class, 'tpv'])->name('ventas.tpv');
+        Route::resource('ventas', VentaController::class)->only(['index', 'store', 'show']);
+
+        Route::resource('bonos', BonoController::class)->only(['create', 'store']);
+    });
+
+    /* ======= Consumo manual de sesiones de bonos (admin, recepcionista) ======= */
+    Route::middleware('role:admin,recepcionista')->group(function () {
+        Route::post('bonos/{bono}/consumir', [BonoController::class, 'consumir'])->name('bonos.consumir');
+    });
+
+    /* ======= Administración, catálogos, inventario, equipo y reportes (sólo admin) ======= */
+    Route::middleware('role:admin')->group(function () {
+        // Eliminaciones sensibles y anulación de ventas
+        Route::delete('clientes/{cliente}', [ClienteController::class, 'destroy'])->name('clientes.destroy');
+        Route::delete('citas/{cita}', [CitaController::class, 'destroy'])->name('citas.destroy');
+        Route::post('ventas/{venta}/anular', [VentaController::class, 'anular'])->name('ventas.anular');
+        Route::delete('bonos/{bono}', [BonoController::class, 'destroy'])->name('bonos.destroy');
+
+        // Plantillas de bonos
+        Route::resource('bonos-plantillas', BonoPlantillaController::class)->except(['show']);
+
+        // Catálogos (escritura)
+        Route::resource('categorias-tratamientos', CategoriaTratamientoController::class)->except(['show', 'create', 'edit']);
+        Route::resource('tratamientos', TratamientoController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
+
+        Route::resource('categorias-productos', CategoriaProductoController::class)->except(['show', 'create', 'edit']);
+        Route::get('productos/{producto}/movimientos', [ProductoController::class, 'movimientos'])->name('productos.movimientos');
+        Route::post('productos/{producto}/stock', [ProductoController::class, 'moverStock'])->name('productos.stock');
+        Route::resource('productos', ProductoController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
+
+        // Proveedores y equipo
+        Route::resource('proveedores', ProveedorController::class);
+        Route::resource('empleados', EmpleadoController::class);
+        Route::resource('sucursales', CabinaController::class)
+            ->except(['show', 'create', 'edit'])
+            ->parameters(['sucursales' => 'cabina']);
+
+        // Reportes
+        Route::get('reportes/ventas', [ReporteController::class, 'ventas'])->name('reportes.ventas');
+        Route::get('reportes/indicadores', [ReporteController::class, 'indicadores'])->name('reportes.indicadores');
+
+        // Sistema
+        Route::get('configuracion', [ConfiguracionController::class, 'edit'])->name('configuracion.edit');
+        Route::post('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+
+        Route::resource('usuarios', UsuarioController::class);
+
+        Route::prefix('sistema')->name('sistema.')->group(function () {
+            Route::get('backup',                       [SistemaController::class, 'backup'])->name('backup');
+            Route::post('backup/crear',                [SistemaController::class, 'crearBackup'])->name('backup.crear');
+            Route::get('backup/descargar/{nombre}',    [SistemaController::class, 'descargarBackup'])->name('backup.descargar');
+            Route::post('backup/eliminar',             [SistemaController::class, 'eliminarBackup'])->name('backup.eliminar');
+            Route::post('backup/restaurar',            [SistemaController::class, 'restaurarBackup'])->name('backup.restaurar');
+            Route::post('reset',                       [SistemaController::class, 'resetSistema'])->name('reset');
+        });
+    });
+
+    /* ======= Rutas de detalle (al final para no sombrear /create) ======= */
+    Route::get('clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
+    Route::get('citas/{cita}', [CitaController::class, 'show'])->name('citas.show');
+    Route::get('bonos/{bono}', [BonoController::class, 'show'])->name('bonos.show');
+    Route::get('tratamientos/{tratamiento}', [TratamientoController::class, 'show'])->name('tratamientos.show');
+    Route::get('productos/{producto}', [ProductoController::class, 'show'])->name('productos.show');
+});
