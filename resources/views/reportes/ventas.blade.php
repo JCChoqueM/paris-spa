@@ -59,14 +59,16 @@
         <div class="spa-card">
             <h4 style="color:var(--spa-secondary)"><i class="bi bi-flower2"></i> Top servicios</h4>
             @if($topServicios->isEmpty())<p class="text-spa-muted">Sin datos.</p>@else
-                <table class="spa-table">
-                    <thead><tr><th>Servicio</th><th>Cantidad</th><th class="text-end">Total</th></tr></thead>
-                    <tbody>
-                    @foreach($topServicios as $s)
-                        <tr><td>{{ $s->descripcion }}</td><td>{{ rtrim(rtrim($s->cantidad, '0'), '.') }}</td><td class="text-end"><strong>{{ $sim }} {{ number_format($s->total, 2) }}</strong></td></tr>
-                    @endforeach
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="spa-table">
+                        <thead><tr><th>Servicio</th><th>Cantidad</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                        @foreach($topServicios as $s)
+                            <tr><td>{{ $s->descripcion }}</td><td>{{ rtrim(rtrim($s->cantidad, '0'), '.') }}</td><td class="text-end"><strong>{{ $sim }} {{ number_format($s->total, 2) }}</strong></td></tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </div>
     </div>
@@ -75,14 +77,16 @@
         <div class="spa-card">
             <h4 style="color:var(--spa-secondary)"><i class="bi bi-box-seam"></i> Top productos</h4>
             @if($topProductos->isEmpty())<p class="text-spa-muted">Sin datos.</p>@else
-                <table class="spa-table">
-                    <thead><tr><th>Producto</th><th>Cant.</th><th class="text-end">Total</th></tr></thead>
-                    <tbody>
-                    @foreach($topProductos as $p)
-                        <tr><td>{{ $p->descripcion }}</td><td>{{ rtrim(rtrim($p->cantidad, '0'), '.') }}</td><td class="text-end"><strong>{{ $sim }} {{ number_format($p->total, 2) }}</strong></td></tr>
-                    @endforeach
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="spa-table">
+                        <thead><tr><th>Producto</th><th>Cant.</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                        @foreach($topProductos as $p)
+                            <tr><td>{{ $p->descripcion }}</td><td>{{ rtrim(rtrim($p->cantidad, '0'), '.') }}</td><td class="text-end"><strong>{{ $sim }} {{ number_format($p->total, 2) }}</strong></td></tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </div>
     </div>
@@ -91,19 +95,21 @@
         <div class="spa-card">
             <h4 style="color:var(--spa-secondary)"><i class="bi bi-trophy"></i> Top profesionales (por citas realizadas)</h4>
             @if($topProfesionales->isEmpty())<p class="text-spa-muted">Sin datos.</p>@else
-                <table class="spa-table">
-                    <thead><tr><th>#</th><th>Profesional</th><th>Citas</th><th class="text-end">Ingresos generados</th></tr></thead>
-                    <tbody>
-                    @foreach($topProfesionales as $i => $p)
-                        <tr>
-                            <td><strong>{{ $i + 1 }}</strong></td>
-                            <td>{{ $p->profesional?->name ?? '—' }}</td>
-                            <td>{{ $p->citas }}</td>
-                            <td class="text-end"><strong>{{ $sim }} {{ number_format($p->total, 2) }}</strong></td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="spa-table">
+                        <thead><tr><th>#</th><th>Profesional</th><th>Citas</th><th class="text-end">Ingresos generados</th></tr></thead>
+                        <tbody>
+                        @foreach($topProfesionales as $i => $p)
+                            <tr>
+                                <td><strong>{{ $i + 1 }}</strong></td>
+                                <td>{{ $p->profesional?->name ?? '—' }}</td>
+                                <td>{{ $p->citas }}</td>
+                                <td class="text-end"><strong>{{ $sim }} {{ number_format($p->total, 2) }}</strong></td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </div>
     </div>

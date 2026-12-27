@@ -93,10 +93,25 @@
         </div>
     </div>
 
-    {{-- Panel unificado de controles y filtros --}}
+    {{-- Panel desplegable de filtros --}}
+    @php
+        $cantFiltrosActivos = ($filtros['q'] !== '' ? 1 : 0)
+            + ($filtros['estado'] !== '' ? 1 : 0)
+            + ($filtros['cabina_id'] !== '' ? 1 : 0);
+        $baseEstado = array_diff_key($queryBase, ['estado' => 1]);
+        $baseSucursal = array_diff_key($queryBase, ['cabina_id' => 1]);
+        $estadosFiltro = [
+            ''           => ['lbl' => 'Todos',      'cls' => 'secondary', 'dot' => 'var(--spa-secondary)', 'desc' => 'Mostrando citas de todos los estados.'],
+            'pendiente'  => ['lbl' => 'Pendiente',  'cls' => 'warning',   'dot' => 'var(--spa-warning)',   'desc' => 'Ámbar · Cita registrada pendiente de confirmación.'],
+            'confirmada' => ['lbl' => 'Confirmada', 'cls' => 'info',      'dot' => 'var(--spa-info)',      'desc' => 'Azul · Cita confirmada por el cliente.'],
+            'realizada'  => ['lbl' => 'Realizada',  'cls' => 'success',   'dot' => 'var(--spa-success)',   'desc' => 'Verde · Servicio atendido y completado.'],
+            'cancelada'  => ['lbl' => 'Cancelada',  'cls' => 'danger',    'dot' => 'var(--spa-danger)',    'desc' => 'Rojo · Cita cancelada con anticipación.'],
+            'no_show'    => ['lbl' => 'No asistió', 'cls' => 'noshow',    'dot' => 'var(--spa-noshow)',    'desc' => 'Morado · El cliente no se presentó a la cita.'],
+        ];
+    @endphp
     <div class="agenda-panel">
-        <div class="agenda-panel-row">
-            <form method="GET" action="{{ route('citas.lista') }}" class="agenda-search-group">
+        <div class="agenda-toolbar">
+            <form method="GET" action="{{ route('citas.lista') }}" class="agenda-search-group" style="max-width:360px">
                 @if($filtros['estado'] !== '')
                     <input type="hidden" name="estado" value="{{ $filtros['estado'] }}">
                 @endif
@@ -107,71 +122,95 @@
                     <i class="bi bi-search"></i>
                     <input type="text" name="q" value="{{ $filtros['q'] }}" class="form-control" placeholder="Buscar cliente o teléfono...">
                 </div>
-                <button type="submit" class="btn btn-spa-secondary btn-sm" style="height:36px;border-radius:999px;padding:0 .95rem">Buscar</button>
+                <button type="submit" class="btn btn-spa-secondary btn-sm agenda-search-btn">Buscar</button>
+            </form>
+
+            <div class="agenda-toolbar-right">
                 @if($hayFiltros)
-                    <a href="{{ route('citas.lista') }}" class="btn btn-outline-secondary btn-sm" style="height:36px;border-radius:999px;padding:0 .75rem" title="Limpiar todos los filtros">
-                        <i class="bi bi-x-lg"></i>
+                    <a href="{{ route('citas.lista') }}" class="btn btn-outline-secondary btn-sm agenda-search-btn" style="padding:0 .65rem;display:inline-flex;align-items:center;gap:4px" title="Limpiar todos los filtros">
+                        <i class="bi bi-x-lg"></i> <span class="d-none d-sm-inline">Limpiar</span>
                     </a>
                 @endif
-            </form>
-        </div>
-
-        {{-- Pestañas de Estado --}}
-        <div class="agenda-row-group">
-            <span class="agenda-row-label"><i class="bi bi-tag-fill"></i> Estado:</span>
-            @php
-                $baseEstado = array_diff_key($queryBase, ['estado' => 1]);
-                $estadosFiltro = [
-                    ''           => ['lbl' => 'Todos',      'cls' => 'secondary', 'dot' => 'var(--spa-secondary)', 'desc' => 'Mostrando citas de todos los estados.'],
-                    'pendiente'  => ['lbl' => 'Pendiente',  'cls' => 'warning',   'dot' => 'var(--spa-warning)',   'desc' => 'Ámbar · Cita registrada pendiente de confirmación.'],
-                    'confirmada' => ['lbl' => 'Confirmada', 'cls' => 'info',      'dot' => 'var(--spa-info)',      'desc' => 'Azul · Cita confirmada por el cliente.'],
-                    'realizada'  => ['lbl' => 'Realizada',  'cls' => 'success',   'dot' => 'var(--spa-success)',   'desc' => 'Verde · Servicio atendido y completado.'],
-                    'cancelada'  => ['lbl' => 'Cancelada',  'cls' => 'danger',    'dot' => 'var(--spa-danger)',    'desc' => 'Rojo · Cita cancelada con anticipación.'],
-                    'no_show'    => ['lbl' => 'No asistió', 'cls' => 'noshow',    'dot' => 'var(--spa-noshow)',    'desc' => 'Morado · El cliente no se presentó a la cita.'],
-                ];
-            @endphp
-            @foreach($estadosFiltro as $k => $info)
-                @php
-                    $activo = $filtros['estado'] === $k;
-                    $paramsEst = $k === '' ? $baseEstado : array_merge($baseEstado, ['estado' => $k]);
-                @endphp
-                <a href="{{ route('citas.lista', $paramsEst) }}"
-                   class="estado-pill {{ $info['cls'] }} {{ $activo ? 'active' : '' }}"
-                   title="{{ $info['desc'] }}">
-                    @if($activo)
-                        <i class="bi bi-check2"></i>
-                    @else
-                        <span class="estado-pill-dot" style="background:{{ $info['dot'] }}"></span>
+                <button type="button"
+                        class="btn-filtros-toggle {{ $cantFiltrosActivos > 0 ? 'is-active' : '' }}"
+                        data-filtros-toggle="lista-filtros-body"
+                        aria-controls="lista-filtros-body"
+                        aria-expanded="false">
+                    <i class="bi bi-funnel-fill"></i>
+                    <span>Filtros</span>
+                    @if($cantFiltrosActivos > 0)
+                        <span class="filtros-badge">{{ $cantFiltrosActivos }}</span>
                     @endif
-                    {{ $info['lbl'] }}
-                </a>
-            @endforeach
+                    <i class="bi bi-chevron-down toggle-chevron"></i>
+                </button>
+            </div>
         </div>
 
-        {{-- Pestañas de Sucursal --}}
-        @php $baseSucursal = array_diff_key($queryBase, ['cabina_id' => 1]); @endphp
-        <div class="sucursal-tabs">
-            <span class="agenda-row-label"><i class="bi bi-building-fill"></i> Sucursal:</span>
-            <a href="{{ route('citas.lista', $baseSucursal) }}"
-               class="sucursal-tab {{ $filtros['cabina_id'] === '' ? 'active' : '' }}"
-               style="--suc-color: var(--spa-secondary); --suc-bg: #fff; --suc-text: #fff">
-                @if($filtros['cabina_id'] === '')<i class="bi bi-check2"></i>@endif Todas
-            </a>
-            @foreach($cabinas as $cab)
-                @php
-                    $sucActiva = (string) $filtros['cabina_id'] === (string) $cab->id;
-                    $sucColor = $cab->color ?: '#7a3d5e';
-                    $sucBg = $tintHex($sucColor, 0.22);
-                    $hex = ltrim($sucColor, '#');
-                    $sucText = (strlen($hex) === 6 && ((hexdec(substr($hex, 0, 2)) * 299 + hexdec(substr($hex, 2, 2)) * 587 + hexdec(substr($hex, 4, 2)) * 114) / 1000) > 150) ? '#1f1024' : '#ffffff';
-                @endphp
-                <a href="{{ route('citas.lista', array_merge($baseSucursal, ['cabina_id' => $cab->id])) }}"
-                   class="sucursal-tab {{ $sucActiva ? 'active' : '' }}"
-                   style="--suc-color: {{ $sucColor }}; --suc-bg: {{ $sucBg }}; --suc-text: {{ $sucText }}">
-                    @if($sucActiva)<i class="bi bi-check2"></i>@else<i class="bi bi-building-fill" style="color:{{ $sucColor }}"></i>@endif
-                    {{ $cab->nombre }}
-                </a>
-            @endforeach
+        @if($filtros['estado'] !== '' || $filtros['cabina_id'] !== '')
+            <div class="d-flex flex-wrap gap-1 align-items-center" style="font-size:.72rem">
+                @if($filtros['estado'] !== '' && isset($estadosFiltro[$filtros['estado']]))
+                    @php $estAct = $estadosFiltro[$filtros['estado']]; @endphp
+                    <a href="{{ route('citas.lista', $baseEstado) }}" class="estado-pill {{ $estAct['cls'] }} active" title="Quitar filtro de estado">
+                        {{ $estAct['lbl'] }} <i class="bi bi-x"></i>
+                    </a>
+                @endif
+                @if($filtros['cabina_id'] !== '')
+                    @php $cabAct = $cabinas->firstWhere('id', (int) $filtros['cabina_id']); @endphp
+                    @if($cabAct)
+                        <a href="{{ route('citas.lista', $baseSucursal) }}" class="estado-pill secondary" title="Quitar filtro de sucursal">
+                            <i class="bi bi-building-fill" style="color:{{ $cabAct->color ?: '#7a3d5e' }}"></i> {{ $cabAct->nombre }} <i class="bi bi-x"></i>
+                        </a>
+                    @endif
+                @endif
+            </div>
+        @endif
+
+        <div id="lista-filtros-body" class="agenda-filtros-body">
+            <div class="agenda-filters-row">
+                <div class="agenda-row-group">
+                    <span class="agenda-row-label"><i class="bi bi-tag-fill"></i> Estado:</span>
+                    @foreach($estadosFiltro as $k => $info)
+                        @php
+                            $activo = $filtros['estado'] === $k;
+                            $paramsEst = $k === '' ? $baseEstado : array_merge($baseEstado, ['estado' => $k]);
+                        @endphp
+                        <a href="{{ route('citas.lista', $paramsEst) }}"
+                           class="estado-pill {{ $info['cls'] }} {{ $activo ? 'active' : '' }}"
+                           title="{{ $info['desc'] }}">
+                            @if($activo)
+                                <i class="bi bi-check2"></i>
+                            @else
+                                <span class="estado-pill-dot" style="background:{{ $info['dot'] }}"></span>
+                            @endif
+                            {{ $info['lbl'] }}
+                        </a>
+                    @endforeach
+                </div>
+
+                <div class="sucursal-tabs">
+                    <span class="agenda-row-label"><i class="bi bi-building-fill"></i> Sucursal:</span>
+                    <a href="{{ route('citas.lista', $baseSucursal) }}"
+                       class="sucursal-tab {{ $filtros['cabina_id'] === '' ? 'active' : '' }}"
+                       style="--suc-color: var(--spa-secondary); --suc-bg: #fff; --suc-text: #fff">
+                        @if($filtros['cabina_id'] === '')<i class="bi bi-check2"></i>@endif Todas
+                    </a>
+                    @foreach($cabinas as $cab)
+                        @php
+                            $sucActiva = (string) $filtros['cabina_id'] === (string) $cab->id;
+                            $sucColor = $cab->color ?: '#7a3d5e';
+                            $sucBg = $tintHex($sucColor, 0.22);
+                            $hex = ltrim($sucColor, '#');
+                            $sucText = (strlen($hex) === 6 && ((hexdec(substr($hex, 0, 2)) * 299 + hexdec(substr($hex, 2, 2)) * 587 + hexdec(substr($hex, 4, 2)) * 114) / 1000) > 150) ? '#1f1024' : '#ffffff';
+                        @endphp
+                        <a href="{{ route('citas.lista', array_merge($baseSucursal, ['cabina_id' => $cab->id])) }}"
+                           class="sucursal-tab {{ $sucActiva ? 'active' : '' }}"
+                           style="--suc-color: {{ $sucColor }}; --suc-bg: {{ $sucBg }}; --suc-text: {{ $sucText }}">
+                            @if($sucActiva)<i class="bi bi-check2"></i>@else<i class="bi bi-building-fill" style="color:{{ $sucColor }}"></i>@endif
+                            {{ $cab->nombre }}
+                        </a>
+                    @endforeach
+                </div>
+            </div>
         </div>
     </div>
 
@@ -264,3 +303,16 @@
     @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('[data-filtros-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        const body = document.getElementById(btn.getAttribute('data-filtros-toggle'));
+        if (!body) return;
+        const abierto = body.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+    });
+});
+</script>
+@endpush

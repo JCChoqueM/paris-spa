@@ -8,11 +8,41 @@ Registro de traspaso de trabajo entre sesiones. Seguir las reglas definidas en [
 
 ## Objetivo actual
 
-Mostrar en las tarjetas KPI del **Dashboard** (`Citas de hoy`, `Ventas de hoy`, `Clientes nuevos` y `Bonos activos`) a qué sucursales pertenecen y su cantidad (derivando la sucursal desde las citas asociadas y mostrando `Sin sucursal` cuando no tengan cita).
+Quitar el scroll lateral en los filtros de Agenda (que todas las opciones se vean haciendo wrap), volver los filtros desplegables para ahorrar espacio y asegurar que `.cal-day-nav` se quede siempre fija (`position: fixed` al llegar al header con placeholder sin salto) en móvil/tablet.
 
 ## Cambios planeados
 
-### Dashboard: desglose por sucursal en KPIs
+### Agenda: filtros desplegables sin scroll lateral + `cal-day-nav` fija garantizada
+- [x] Quitar scroll lateral en `.agenda-row-group`/`.sucursal-tabs` (`flex-wrap: wrap`), agregar estilos de `.agenda-toolbar`, `.btn-filtros-toggle`, `.filtros-badge` y `.agenda-filtros-body` (`public/css/app.css`, `resources/views/layouts/app.blade.php`, `resources/views/auth/login.blade.php`)
+- [x] Convertir el panel de filtros en desplegable (con resumen de filtros activos cuando está cerrado) y añadir placeholder + `.is-fixed` por scroll en `.cal-day-nav` usando `topbar.getBoundingClientRect().bottom` (`resources/views/citas/index.blade.php`, `resources/views/citas/lista.blade.php`)
+- [x] Verificar compilación Blade, JS embebido y HTTP 200 en `/citas` y `/citas/lista`
+
+---
+
+### Historial completado (sesión anterior: Header responsive + UI/UX global)
+- [x] Definir `--spa-topbar-h`, mejorar `.spa-topbar` en móvil (avatar compacto sin aplastar título), compactar `.agenda-panel` / `.estado-pill` / `.sucursal-tab`, mejorar `.spa-card` / `.spa-table` responsive, `:focus-visible` y scrollbars (`public/css/app.css`, `resources/views/layouts/partials/topbar.blade.php`, `resources/views/layouts/app.blade.php`, `resources/views/auth/login.blade.php`)
+- [x] Compactar filtros en Agenda (`.agenda-filters-row` en 2 filas en desktop y strips de 1 línea en móvil) y actualizar `.cal-day-nav` (7 días en grid, `sticky` pegado a `var(--spa-topbar-h)`, toggle abrir/cerrar al repetir click con `aria-expanded`) (`resources/views/citas/index.blade.php`, `resources/views/citas/lista.blade.php`)
+- [x] Sincronizar TPV con `var(--spa-topbar-h)`, compactar `chart-card`/móvil en Dashboard y envolver tablas sin `.table-responsive` (`resources/views/ventas/tpv.blade.php`, `resources/views/dashboard/index.blade.php`, `resources/views/citas/show.blade.php`, `resources/views/reportes/ventas.blade.php`, `resources/views/reportes/indicadores.blade.php`, `resources/views/bonos/show.blade.php`, `resources/views/clientes/show.blade.php`)
+- [x] Verificar compilación Blade, JS embebido y HTTP 200 en vistas principales
+
+---
+
+### Historial completado (sesión anterior: TPV cobro sin scroll largo)
+- [x] Hacer el panel `.cart` fijo a la altura del viewport con scroll interno solo en `.cart-items`, compactar Descuento + Método de pago en 2 columnas y agregar barra fija inferior en móvil/tablet (`<= 1200px`) con Total, ir al carrito y Cobrar (`resources/views/ventas/tpv.blade.php`)
+- [x] Verificar caché de vistas Blade y renderizado HTTP 200 de `/ventas/tpv`
+- [x] Corregir bug de `position: sticky` (estaba en `.cart` dentro de `#formVenta` en vez de en `#formVenta`) y fijar `.tpv-grid` a `calc(100vh - 86px)` en escritorio para que ni catálogo ni carrito generen scroll de página; compactar `.tpv-products` y `.cart-items` en móvil (`resources/views/ventas/tpv.blade.php`)
+- [x] Verificar caché de vistas Blade, renderizado HTTP 200 y clases/estructura de `/ventas/tpv`
+
+---
+
+### Historial completado (sesión anterior: UI compacta Header y KPIs)
+- [x] Reducir padding, tamaños y márgenes en `.spa-topbar`, `.spa-content`, `.spa-welcome`, `.spa-stat` y `.spa-stat-branches` para escritorio y responsive (`public/css/app.css`)
+- [x] Ajustar espaciado del banner de bienvenida y grid KPI en Dashboard (`resources/views/dashboard/index.blade.php`, `resources/views/layouts/partials/topbar.blade.php`, `resources/views/layouts/app.blade.php`)
+- [x] Verificar caché de vistas Blade y renderizado HTTP 200 de `/dashboard`
+
+---
+
+### Historial completado (sesión anterior: Dashboard KPIs por sucursal)
 - [x] Agregar desglose por sucursal (cantidad y monto en ventas) para `citas_hoy`, `ventas_hoy`, `clientes_nuevos` y `bonos_activos` (`app/Http/Controllers/DashboardController.php`)
 - [x] Mostrar lista/badges de sucursales con su color y cantidad en las 4 tarjetas KPI del Dashboard (`resources/views/dashboard/index.blade.php`, `resources/views/dashboard/partials/sucursales_kpi.blade.php`, `public/css/app.css`, `resources/views/layouts/app.blade.php`)
 - [x] Verificar sintaxis PHP, caché de vistas Blade y renderizado HTTP 200 de `/dashboard`

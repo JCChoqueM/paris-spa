@@ -9,31 +9,37 @@
         border: 1px solid var(--spa-border);
         border-radius: var(--spa-radius);
         box-shadow: var(--spa-shadow);
-        padding: 1.5rem;
-        margin-bottom: 1.5rem;
+        padding: 1.15rem 1.2rem;
+        margin-bottom: 1.15rem;
         height: 100%;
     }
     .chart-card .chart-header {
         display: flex; align-items: center; justify-content: space-between;
-        margin-bottom: 1rem;
+        gap: .5rem;
+        flex-wrap: wrap;
+        margin-bottom: .75rem;
     }
     .chart-card .chart-title {
         font-weight: 700;
         color: var(--spa-secondary);
         margin: 0;
-        font-size: 1.05rem;
-        display: flex; align-items: center; gap: .5rem;
+        font-size: 1rem;
+        display: flex; align-items: center; gap: .45rem;
     }
     .chart-card .chart-subtitle {
-        font-size: .82rem;
+        font-size: .78rem;
         color: var(--spa-muted);
         margin: 2px 0 0;
     }
     .chart-container {
         position: relative;
-        height: 280px;
+        height: 260px;
     }
-    .chart-container.tall { height: 320px; }
+    .chart-container.tall { height: 295px; }
+    @media (max-width: 576px) {
+        .chart-card { padding: .85rem .8rem; margin-bottom: .85rem; }
+        .chart-container, .chart-container.tall { height: 230px; }
+    }
 
     .ranking-row {
         display: flex; align-items: center; gap: .8rem;
@@ -98,32 +104,31 @@
 
     {{-- Bienvenida --}}
     <div class="spa-welcome">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <h2 style="margin:0;font-weight:600">
-                    {{ $saludo }}, {{ explode(' ', auth()->user()->name)[0] }} <span style="font-size:1.4rem">✨</span>
+                    {{ $saludo }}, {{ explode(' ', auth()->user()->name)[0] }} <span style="font-size:1.1rem">✨</span>
                 </h2>
-                <p style="margin:.25rem 0 0">
+                <p style="margin:.15rem 0 0">
                     Hoy es {{ \Carbon\Carbon::parse($hoy)->locale('es')->isoFormat('dddd, D [de] MMMM [de] YYYY') }}.
-                    Aquí tienes el resumen de tu centro.
                 </p>
             </div>
-            <div style="position:relative;z-index:2;display:flex;gap:.5rem;flex-wrap:wrap">
+            <div style="position:relative;z-index:2;display:flex;gap:.45rem;flex-wrap:wrap;align-items:center">
                 @if($permisos['verFinanzasAdmin'])
-                    <div style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:.5rem 1rem;border-radius:30px;color:#fff;font-size:.9rem">
+                    <div style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);padding:.32rem .75rem;border-radius:30px;color:#fff;font-size:.82rem">
                         <i class="bi bi-cash-stack"></i> Mes: <strong>{{ $simbolo }} {{ number_format($stats['ventas_mes'], 2) }}</strong>
                     </div>
                 @endif
                 @if($permisos['puedeAgendar'])
-                    <a href="{{ route('citas.create') }}" class="btn" style="background:#fff;color:var(--spa-secondary);font-weight:600">
+                    <a href="{{ route('citas.create') }}" class="btn btn-sm" style="background:#fff;color:var(--spa-secondary);font-weight:600">
                         <i class="bi bi-calendar-plus"></i> Nueva cita
                     </a>
                 @elseif($permisos['verVentasDia'])
-                    <a href="{{ route('ventas.tpv') }}" class="btn" style="background:#fff;color:var(--spa-secondary);font-weight:600">
+                    <a href="{{ route('ventas.tpv') }}" class="btn btn-sm" style="background:#fff;color:var(--spa-secondary);font-weight:600">
                         <i class="bi bi-cash-stack"></i> Ir al TPV
                     </a>
                 @else
-                    <a href="{{ route('citas.index') }}" class="btn" style="background:#fff;color:var(--spa-secondary);font-weight:600">
+                    <a href="{{ route('citas.index') }}" class="btn btn-sm" style="background:#fff;color:var(--spa-secondary);font-weight:600">
                         <i class="bi bi-calendar-week"></i> Ver mi agenda
                     </a>
                 @endif
@@ -132,7 +137,7 @@
     </div>
 
     {{-- KPIs --}}
-    <div class="row g-3 mb-2">
+    <div class="row g-2 g-md-3 mb-2">
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="spa-stat h-100">
                 <div class="icon"><i class="bi bi-calendar-event"></i></div>

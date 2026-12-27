@@ -60,20 +60,22 @@
             @if($cliente->citas->isEmpty())
                 <p class="text-spa-muted">Sin citas registradas.</p>
             @else
-                <table class="spa-table">
-                    <thead><tr><th>Fecha</th><th>Servicio</th><th>Profesional</th><th>Estado</th><th>Total</th></tr></thead>
-                    <tbody>
-                    @foreach($cliente->citas->take(20) as $c)
-                        <tr>
-                            <td>{{ $c->fecha->format('d/m/Y') }} <small class="text-spa-muted">{{ \Carbon\Carbon::parse($c->hora_inicio)->format('H:i') }}</small></td>
-                            <td>{{ $c->servicios->pluck('descripcion')->join(', ') ?: '—' }}</td>
-                            <td><small>{{ $c->profesional?->name ?? '—' }}</small></td>
-                            <td><span class="spa-badge {{ $c->estado_badge }}">{{ $c->estado_label }}</span></td>
-                            <td><strong>{{ $sim }} {{ number_format($c->total, 2) }}</strong></td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="spa-table">
+                        <thead><tr><th>Fecha</th><th>Servicio</th><th>Profesional</th><th>Estado</th><th>Total</th></tr></thead>
+                        <tbody>
+                        @foreach($cliente->citas->take(20) as $c)
+                            <tr>
+                                <td>{{ $c->fecha->format('d/m/Y') }} <small class="text-spa-muted">{{ \Carbon\Carbon::parse($c->hora_inicio)->format('H:i') }}</small></td>
+                                <td>{{ $c->servicios->pluck('descripcion')->join(', ') ?: '—' }}</td>
+                                <td><small>{{ $c->profesional?->name ?? '—' }}</small></td>
+                                <td><span class="spa-badge {{ $c->estado_badge }}">{{ $c->estado_label }}</span></td>
+                                <td><strong>{{ $sim }} {{ number_format($c->total, 2) }}</strong></td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </div>
 
@@ -82,20 +84,22 @@
             @if($cliente->bonos->isEmpty())
                 <p class="text-spa-muted">Sin bonos.</p>
             @else
-                <table class="spa-table">
-                    <thead><tr><th>Código</th><th>Bono</th><th>Sesiones</th><th>Vence</th><th>Estado</th></tr></thead>
-                    <tbody>
-                    @foreach($cliente->bonos as $b)
-                        <tr>
-                            <td><code>{{ $b->codigo }}</code></td>
-                            <td>{{ $b->nombre }}</td>
-                            <td>{{ $b->sesiones_usadas }} / {{ $b->sesiones_total }}</td>
-                            <td>{{ $b->fecha_vencimiento?->format('d/m/Y') ?? '—' }}</td>
-                            <td><span class="spa-badge {{ $b->estado === 'activo' ? 'success' : ($b->estado === 'agotado' ? 'warning' : 'danger') }}">{{ ucfirst($b->estado) }}</span></td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="spa-table">
+                        <thead><tr><th>Código</th><th>Bono</th><th>Sesiones</th><th>Vence</th><th>Estado</th></tr></thead>
+                        <tbody>
+                        @foreach($cliente->bonos as $b)
+                            <tr>
+                                <td><code>{{ $b->codigo }}</code></td>
+                                <td>{{ $b->nombre }}</td>
+                                <td>{{ $b->sesiones_usadas }} / {{ $b->sesiones_total }}</td>
+                                <td>{{ $b->fecha_vencimiento?->format('d/m/Y') ?? '—' }}</td>
+                                <td><span class="spa-badge {{ $b->estado === 'activo' ? 'success' : ($b->estado === 'agotado' ? 'warning' : 'danger') }}">{{ ucfirst($b->estado) }}</span></td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </div>
     </div>

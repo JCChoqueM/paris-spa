@@ -10,57 +10,102 @@
     }
     @media (max-width: 992px)  { .cal-grid { grid-template-columns: 1fr; gap: .65rem; } }
 
-    /* Barra rápida de navegación por días (solo móvil / tablet) */
+    /* Barra rápida de navegación por días (solo móvil / tablet): 7 días en una sola fila, siempre fija bajo el header */
+    .cal-day-nav-placeholder {
+        display: none;
+    }
     .cal-day-nav {
         display: none;
     }
     @media (max-width: 992px) {
-        .cal-day-nav {
-            display: flex;
-            align-items: center;
-            gap: .4rem;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-            position: sticky;
-            top: 64px;
-            z-index: 1015;
-            background: rgba(255, 255, 255, .96);
-            backdrop-filter: blur(8px);
-            border: 1px solid var(--spa-border-soft);
-            border-radius: 12px;
-            padding: .45rem .5rem;
-            margin-bottom: .85rem;
-            box-shadow: 0 4px 14px rgba(46, 28, 51, .12);
+        .cal-day-nav-placeholder {
+            display: block;
+            height: 0;
         }
-        .cal-day-nav::-webkit-scrollbar { display: none; }
+        .cal-day-nav {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 3px;
+            position: sticky;
+            top: var(--spa-topbar-h);
+            z-index: 1018;
+            background: rgba(255, 255, 255, .98);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-top: 1px solid var(--spa-border-soft);
+            border-bottom: 1px solid var(--spa-border);
+            padding: .3rem .35rem;
+            margin: 0 -1.25rem .6rem;
+            box-shadow: 0 3px 10px rgba(46, 28, 51, .12);
+            touch-action: pan-y;
+            transition: transform .18s ease, opacity .18s ease;
+        }
+        .cal-day-nav.is-swiping {
+            transition: none;
+        }
+        .cal-swipe-hint {
+            display: none;
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1025;
+            background: var(--spa-secondary-dark);
+            color: #fff;
+            font-size: .74rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 999px;
+            box-shadow: 0 4px 14px rgba(46, 28, 51, .3);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .cal-swipe-hint.show { display: inline-flex; align-items: center; gap: 5px; }
+        .cal-day-nav.is-fixed {
+            position: fixed !important;
+            right: auto;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: 0 4px 14px rgba(46, 28, 51, .18);
+        }
         .cal-nav-pill {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-width: 56px;
-            padding: .35rem .5rem;
-            border-radius: 10px;
+            min-width: 0;
+            width: 100%;
+            padding: .26rem .08rem;
+            border-radius: 8px;
             border: 1.5px solid var(--spa-border-soft);
             background: #fff;
             color: var(--spa-secondary);
-            text-decoration: none;
-            font-size: .7rem;
-            line-height: 1.15;
-            flex-shrink: 0;
-            transition: all .15s ease;
+            font-size: .65rem;
+            line-height: 1.08;
+            cursor: pointer;
+            transition: all .14s ease;
         }
-        .cal-nav-pill .p-dia { text-transform: uppercase; font-weight: 600; opacity: .8; font-size: .64rem; }
-        .cal-nav-pill .p-num { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-        .cal-nav-pill .p-cnt {
-            font-size: .58rem;
+        .cal-nav-pill .p-dia {
+            text-transform: uppercase;
             font-weight: 700;
-            margin-top: 1px;
-            padding: 0 5px;
+            opacity: .8;
+            font-size: .56rem;
+            letter-spacing: -.1px;
+        }
+        .cal-nav-pill .p-num {
+            font-size: .9rem;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            margin: 1px 0;
+        }
+        .cal-nav-pill .p-cnt {
+            font-size: .54rem;
+            font-weight: 700;
+            padding: 0 4px;
             border-radius: 999px;
             background: var(--spa-surface-soft);
             color: var(--spa-secondary);
+            min-width: 14px;
+            text-align: center;
         }
         .cal-nav-pill.pasado {
             background: #ece9ef;
@@ -72,11 +117,33 @@
             background: linear-gradient(135deg, var(--spa-primary-dark), var(--spa-secondary));
             border-color: var(--spa-primary-dark);
             color: #fff;
-            box-shadow: 0 3px 10px rgba(122, 61, 94, .32);
+            box-shadow: 0 2px 8px rgba(122, 61, 94, .30);
         }
         .cal-nav-pill.hoy .p-dia { opacity: 1; }
         .cal-nav-pill.hoy .p-cnt { background: rgba(255, 255, 255, .24); color: #fff; }
-        .cal-nav-pill.is-target { outline: 2px solid var(--spa-accent); outline-offset: 1px; }
+        .cal-nav-pill.is-target {
+            border-color: var(--spa-primary-dark);
+            box-shadow: 0 0 0 2px rgba(163, 88, 128, .35);
+            transform: translateY(-1px);
+        }
+        .cal-nav-pill.hoy.is-target {
+            box-shadow: 0 0 0 2px var(--spa-accent), 0 3px 10px rgba(122, 61, 94, .35);
+        }
+        .cal-nav-pill[aria-expanded="false"]:not(.is-target) {
+            opacity: .72;
+        }
+    }
+    @media (max-width: 768px) {
+        .cal-day-nav { margin: 0 -.8rem .55rem; }
+    }
+    @media (max-width: 576px) {
+        .cal-day-nav {
+            margin: 0 -.62rem .55rem;
+            padding: .26rem .28rem;
+            gap: 2px;
+        }
+        .cal-nav-pill .p-dia { font-size: .53rem; }
+        .cal-nav-pill .p-num { font-size: .84rem; }
     }
 
     .cal-day {
@@ -87,9 +154,27 @@
         min-height: 220px;
         display: flex;
         flex-direction: column;
-        transition: box-shadow .18s ease;
-        scroll-margin-top: 145px;
+        transition: box-shadow .2s ease, border-color .2s ease, background .2s ease;
+        scroll-margin-top: calc(var(--spa-topbar-h) + 52px);
     }
+    .cal-day.is-selected {
+        border: 2.5px solid var(--spa-primary-dark);
+        box-shadow: 0 0 0 4px rgba(163, 88, 128, .28), 0 10px 24px rgba(46, 28, 51, .16);
+        background: linear-gradient(180deg, #f9eef4 0%, #ffffff 35%);
+    }
+    .cal-day.pasado.is-selected {
+        border-color: var(--spa-secondary);
+        box-shadow: 0 0 0 4px rgba(74, 48, 80, .24), 0 10px 24px rgba(46, 28, 51, .14);
+        background: linear-gradient(180deg, #e5e0ea 0%, #f1eef4 40%);
+    }
+    .cal-day.hoy.is-selected {
+        border-color: var(--spa-primary-dark);
+        box-shadow: 0 0 0 4px rgba(168, 127, 72, .40), 0 12px 26px rgba(122, 61, 94, .22);
+    }
+    .cal-day.is-selected .head .dia { color: var(--spa-primary-dark); }
+    .cal-day.pasado.is-selected .head .dia,
+    .cal-day.pasado.is-selected .head .num { color: var(--spa-secondary); }
+    #cal-scroll-spacer { height: 0; }
     .cal-day:hover {
         box-shadow: 0 4px 14px rgba(46, 28, 51, .08);
     }
@@ -394,11 +479,83 @@
         </div>
     </div>
 
-    {{-- Panel unificado de controles y filtros --}}
+    {{-- Panel desplegable de filtros y navegación semanal --}}
+    @php
+        $cantFiltrosActivos = ($filtros['q'] !== '' ? 1 : 0)
+            + ($filtros['estado'] !== '' ? 1 : 0)
+            + ($filtros['cabina_id'] !== '' ? 1 : 0);
+        $baseEstado = array_merge(['inicio' => $inicio->format('Y-m-d')], array_diff_key($queryBase, ['estado' => 1]));
+        $baseSucursal = array_merge(['inicio' => $inicio->format('Y-m-d')], array_diff_key($queryBase, ['cabina_id' => 1]));
+        $estadosFiltro = [
+            ''           => ['lbl' => 'Todos',      'cls' => 'secondary', 'dot' => 'var(--spa-secondary)', 'desc' => 'Mostrando citas de todos los estados.'],
+            'pendiente'  => ['lbl' => 'Pendiente',  'cls' => 'warning',   'dot' => 'var(--spa-warning)',   'desc' => 'Ámbar · Cita registrada pendiente de confirmación.'],
+            'confirmada' => ['lbl' => 'Confirmada', 'cls' => 'info',      'dot' => 'var(--spa-info)',      'desc' => 'Azul · Cita confirmada por el cliente.'],
+            'realizada'  => ['lbl' => 'Realizada',  'cls' => 'success',   'dot' => 'var(--spa-success)',   'desc' => 'Verde · Servicio atendido y completado.'],
+            'cancelada'  => ['lbl' => 'Cancelada',  'cls' => 'danger',    'dot' => 'var(--spa-danger)',    'desc' => 'Rojo · Cita cancelada con anticipación.'],
+            'no_show'    => ['lbl' => 'No asistió', 'cls' => 'noshow',    'dot' => 'var(--spa-noshow)',    'desc' => 'Morado · El cliente no se presentó a la cita.'],
+        ];
+    @endphp
     <div class="agenda-panel">
-        {{-- Fila 1: Búsqueda + Navegación semanal --}}
-        <div class="agenda-panel-row">
-            <form method="GET" action="{{ route('citas.index') }}" class="agenda-search-group">
+        <div class="agenda-toolbar">
+            <div class="agenda-week-nav">
+                <a href="{{ route('citas.index', array_merge($queryBase, ['inicio' => $semanaAnterior])) }}" class="btn btn-spa-secondary btn-sm" title="Semana anterior">
+                    <i class="bi bi-chevron-left"></i> <span class="d-none d-sm-inline">Anterior</span>
+                </a>
+                <a href="{{ route('citas.index', array_merge($queryBase, ['inicio' => $hoyInicio])) }}" class="btn btn-spa-dark btn-sm" title="Ir a la semana actual">
+                    Hoy
+                </a>
+                <a href="{{ route('citas.index', array_merge($queryBase, ['inicio' => $semanaSiguiente])) }}" class="btn btn-spa-secondary btn-sm" title="Semana siguiente">
+                    <span class="d-none d-sm-inline">Siguiente</span> <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+
+            <div class="agenda-toolbar-right">
+                @if($hayFiltros)
+                    <a href="{{ route('citas.index', ['inicio' => $inicio->format('Y-m-d')]) }}" class="btn btn-outline-secondary btn-sm agenda-search-btn" style="padding:0 .65rem;display:inline-flex;align-items:center;gap:4px" title="Limpiar todos los filtros">
+                        <i class="bi bi-x-lg"></i> <span class="d-none d-sm-inline">Limpiar</span>
+                    </a>
+                @endif
+                <button type="button"
+                        class="btn-filtros-toggle {{ $cantFiltrosActivos > 0 ? 'is-active' : '' }}"
+                        data-filtros-toggle="agenda-filtros-body"
+                        aria-controls="agenda-filtros-body"
+                        aria-expanded="false">
+                    <i class="bi bi-funnel-fill"></i>
+                    <span>Filtros</span>
+                    @if($cantFiltrosActivos > 0)
+                        <span class="filtros-badge">{{ $cantFiltrosActivos }}</span>
+                    @endif
+                    <i class="bi bi-chevron-down toggle-chevron"></i>
+                </button>
+            </div>
+        </div>
+
+        @if($hayFiltros)
+            <div class="d-flex flex-wrap gap-1 align-items-center" style="font-size:.72rem">
+                @if($filtros['q'] !== '')
+                    <a href="{{ route('citas.index', array_merge(['inicio' => $inicio->format('Y-m-d')], array_diff_key($queryBase, ['q' => 1]))) }}" class="estado-pill secondary" title="Quitar búsqueda">
+                        <i class="bi bi-search"></i> "{{ $filtros['q'] }}" <i class="bi bi-x"></i>
+                    </a>
+                @endif
+                @if($filtros['estado'] !== '' && isset($estadosFiltro[$filtros['estado']]))
+                    @php $estAct = $estadosFiltro[$filtros['estado']]; @endphp
+                    <a href="{{ route('citas.index', $baseEstado) }}" class="estado-pill {{ $estAct['cls'] }} active" title="Quitar filtro de estado">
+                        {{ $estAct['lbl'] }} <i class="bi bi-x"></i>
+                    </a>
+                @endif
+                @if($filtros['cabina_id'] !== '')
+                    @php $cabAct = $cabinas->firstWhere('id', (int) $filtros['cabina_id']); @endphp
+                    @if($cabAct)
+                        <a href="{{ route('citas.index', $baseSucursal) }}" class="estado-pill secondary" title="Quitar filtro de sucursal">
+                            <i class="bi bi-building-fill" style="color:{{ $cabAct->color ?: '#7a3d5e' }}"></i> {{ $cabAct->nombre }} <i class="bi bi-x"></i>
+                        </a>
+                    @endif
+                @endif
+            </div>
+        @endif
+
+        <div id="agenda-filtros-body" class="agenda-filtros-body">
+            <form method="GET" action="{{ route('citas.index') }}" class="agenda-search-group" style="max-width:none">
                 <input type="hidden" name="inicio" value="{{ $inicio->format('Y-m-d') }}">
                 @if($filtros['estado'] !== '')
                     <input type="hidden" name="estado" value="{{ $filtros['estado'] }}">
@@ -410,110 +567,90 @@
                     <i class="bi bi-search"></i>
                     <input type="text" name="q" value="{{ $filtros['q'] }}" class="form-control" placeholder="Buscar cliente o teléfono...">
                 </div>
-                <button type="submit" class="btn btn-spa-secondary btn-sm" style="height:36px;border-radius:999px;padding:0 .95rem">Buscar</button>
-                @if($hayFiltros)
-                    <a href="{{ route('citas.index', ['inicio' => $inicio->format('Y-m-d')]) }}" class="btn btn-outline-secondary btn-sm" style="height:36px;border-radius:999px;padding:0 .75rem" title="Limpiar todos los filtros">
-                        <i class="bi bi-x-lg"></i>
-                    </a>
-                @endif
+                <button type="submit" class="btn btn-spa-secondary btn-sm agenda-search-btn">Buscar</button>
             </form>
 
-            <div class="d-flex gap-1 align-items-center">
-                <a href="{{ route('citas.index', array_merge($queryBase, ['inicio' => $semanaAnterior])) }}" class="btn btn-spa-secondary btn-sm" title="Semana anterior">
-                    <i class="bi bi-chevron-left"></i> Anterior
-                </a>
-                <a href="{{ route('citas.index', array_merge($queryBase, ['inicio' => $hoyInicio])) }}" class="btn btn-spa-dark btn-sm" title="Ir a la semana actual">
-                    Hoy
-                </a>
-                <a href="{{ route('citas.index', array_merge($queryBase, ['inicio' => $semanaSiguiente])) }}" class="btn btn-spa-secondary btn-sm" title="Semana siguiente">
-                    Siguiente <i class="bi bi-chevron-right"></i>
-                </a>
+            <div class="agenda-filters-row">
+                <div class="agenda-row-group">
+                    <span class="agenda-row-label"><i class="bi bi-tag-fill"></i> Estado:</span>
+                    @foreach($estadosFiltro as $k => $info)
+                        @php
+                            $activo = $filtros['estado'] === $k;
+                            $paramsEst = $k === '' ? $baseEstado : array_merge($baseEstado, ['estado' => $k]);
+                        @endphp
+                        <a href="{{ route('citas.index', $paramsEst) }}"
+                           class="estado-pill {{ $info['cls'] }} {{ $activo ? 'active' : '' }}"
+                           title="{{ $info['desc'] }}">
+                            @if($activo)
+                                <i class="bi bi-check2"></i>
+                            @else
+                                <span class="estado-pill-dot" style="background:{{ $info['dot'] }}"></span>
+                            @endif
+                            {{ $info['lbl'] }}
+                        </a>
+                    @endforeach
+                </div>
+
+                <div class="sucursal-tabs">
+                    <span class="agenda-row-label"><i class="bi bi-building-fill"></i> Sucursal:</span>
+                    <a href="{{ route('citas.index', $baseSucursal) }}"
+                       class="sucursal-tab {{ $filtros['cabina_id'] === '' ? 'active' : '' }}"
+                       style="--suc-color: var(--spa-secondary); --suc-bg: #fff; --suc-text: #fff">
+                        @if($filtros['cabina_id'] === '')<i class="bi bi-check2"></i>@endif Todas
+                    </a>
+                    @foreach($cabinas as $cab)
+                        @php
+                            $sucActiva = (string) $filtros['cabina_id'] === (string) $cab->id;
+                            $sucColor = $cab->color ?: '#7a3d5e';
+                            $sucBg = $tintHex($sucColor, 0.22);
+                            $hex = ltrim($sucColor, '#');
+                            $sucText = (strlen($hex) === 6 && ((hexdec(substr($hex, 0, 2)) * 299 + hexdec(substr($hex, 2, 2)) * 587 + hexdec(substr($hex, 4, 2)) * 114) / 1000) > 150) ? '#1f1024' : '#ffffff';
+                        @endphp
+                        <a href="{{ route('citas.index', array_merge($baseSucursal, ['cabina_id' => $cab->id])) }}"
+                           class="sucursal-tab {{ $sucActiva ? 'active' : '' }}"
+                           style="--suc-color: {{ $sucColor }}; --suc-bg: {{ $sucBg }}; --suc-text: {{ $sucText }}">
+                            @if($sucActiva)<i class="bi bi-check2"></i>@else<i class="bi bi-building-fill" style="color:{{ $sucColor }}"></i>@endif
+                            {{ $cab->nombre }}
+                        </a>
+                    @endforeach
+                </div>
             </div>
-        </div>
-
-        {{-- Fila 2: Pestañas de Estado --}}
-        <div class="agenda-row-group">
-            <span class="agenda-row-label"><i class="bi bi-tag-fill"></i> Estado:</span>
-            @php
-                $baseEstado = array_merge(['inicio' => $inicio->format('Y-m-d')], array_diff_key($queryBase, ['estado' => 1]));
-                $estadosFiltro = [
-                    ''           => ['lbl' => 'Todos',      'cls' => 'secondary', 'dot' => 'var(--spa-secondary)', 'desc' => 'Mostrando citas de todos los estados.'],
-                    'pendiente'  => ['lbl' => 'Pendiente',  'cls' => 'warning',   'dot' => 'var(--spa-warning)',   'desc' => 'Ámbar · Cita registrada pendiente de confirmación.'],
-                    'confirmada' => ['lbl' => 'Confirmada', 'cls' => 'info',      'dot' => 'var(--spa-info)',      'desc' => 'Azul · Cita confirmada por el cliente.'],
-                    'realizada'  => ['lbl' => 'Realizada',  'cls' => 'success',   'dot' => 'var(--spa-success)',   'desc' => 'Verde · Servicio atendido y completado.'],
-                    'cancelada'  => ['lbl' => 'Cancelada',  'cls' => 'danger',    'dot' => 'var(--spa-danger)',    'desc' => 'Rojo · Cita cancelada con anticipación.'],
-                    'no_show'    => ['lbl' => 'No asistió', 'cls' => 'noshow',    'dot' => 'var(--spa-noshow)',    'desc' => 'Morado · El cliente no se presentó a la cita.'],
-                ];
-            @endphp
-            @foreach($estadosFiltro as $k => $info)
-                @php
-                    $activo = $filtros['estado'] === $k;
-                    $paramsEst = $k === '' ? $baseEstado : array_merge($baseEstado, ['estado' => $k]);
-                @endphp
-                <a href="{{ route('citas.index', $paramsEst) }}"
-                   class="estado-pill {{ $info['cls'] }} {{ $activo ? 'active' : '' }}"
-                   title="{{ $info['desc'] }}">
-                    @if($activo)
-                        <i class="bi bi-check2"></i>
-                    @else
-                        <span class="estado-pill-dot" style="background:{{ $info['dot'] }}"></span>
-                    @endif
-                    {{ $info['lbl'] }}
-                </a>
-            @endforeach
-        </div>
-
-        {{-- Fila 3: Pestañas de Sucursal --}}
-        @php $baseSucursal = array_merge(['inicio' => $inicio->format('Y-m-d')], array_diff_key($queryBase, ['cabina_id' => 1])); @endphp
-        <div class="sucursal-tabs">
-            <span class="agenda-row-label"><i class="bi bi-building-fill"></i> Sucursal:</span>
-            <a href="{{ route('citas.index', $baseSucursal) }}"
-               class="sucursal-tab {{ $filtros['cabina_id'] === '' ? 'active' : '' }}"
-               style="--suc-color: var(--spa-secondary); --suc-bg: #fff; --suc-text: #fff">
-                @if($filtros['cabina_id'] === '')<i class="bi bi-check2"></i>@endif Todas
-            </a>
-            @foreach($cabinas as $cab)
-                @php
-                    $sucActiva = (string) $filtros['cabina_id'] === (string) $cab->id;
-                    $sucColor = $cab->color ?: '#7a3d5e';
-                    $sucBg = $tintHex($sucColor, 0.22);
-                    $hex = ltrim($sucColor, '#');
-                    $sucText = (strlen($hex) === 6 && ((hexdec(substr($hex, 0, 2)) * 299 + hexdec(substr($hex, 2, 2)) * 587 + hexdec(substr($hex, 4, 2)) * 114) / 1000) > 150) ? '#1f1024' : '#ffffff';
-                @endphp
-                <a href="{{ route('citas.index', array_merge($baseSucursal, ['cabina_id' => $cab->id])) }}"
-                   class="sucursal-tab {{ $sucActiva ? 'active' : '' }}"
-                   style="--suc-color: {{ $sucColor }}; --suc-bg: {{ $sucBg }}; --suc-text: {{ $sucText }}">
-                    @if($sucActiva)<i class="bi bi-check2"></i>@else<i class="bi bi-building-fill" style="color:{{ $sucColor }}"></i>@endif
-                    {{ $cab->nombre }}
-                </a>
-            @endforeach
         </div>
     </div>
 
-    {{-- Navegación rápida por días (móvil/tablet) --}}
-    <nav class="cal-day-nav" aria-label="Saltar a un día de la semana">
+    {{-- Navegación rápida por días (móvil/tablet): los 7 días visibles, siempre fija bajo el header --}}
+    <div id="cal-day-nav-placeholder" class="cal-day-nav-placeholder" aria-hidden="true"></div>
+    <nav id="cal-day-nav"
+         class="cal-day-nav"
+         data-prev-week-url="{{ route('citas.index', array_merge($queryBase, ['inicio' => $semanaAnterior])) }}"
+         data-next-week-url="{{ route('citas.index', array_merge($queryBase, ['inicio' => $semanaSiguiente])) }}"
+         aria-label="Mostrar u ocultar días de la semana">
         @foreach($dias as $d)
             @php
                 $abrevDia = mb_substr($d['dia'], 0, 3);
                 $cntNav = $d['citas']->count();
+                $abiertoIni = $d['es_hoy'] || ($hayHoyEnSemana && !$d['es_pasado']);
             @endphp
-            <a href="#cal-day-{{ $d['fecha'] }}"
-               class="cal-nav-pill {{ $d['es_hoy'] ? 'hoy' : ($d['es_pasado'] ? 'pasado' : '') }}"
-               data-target-day="cal-day-{{ $d['fecha'] }}">
+            <button type="button"
+                    class="cal-nav-pill {{ $d['es_hoy'] ? 'hoy' : ($d['es_pasado'] ? 'pasado' : '') }}"
+                    data-target-day="cal-day-{{ $d['fecha'] }}"
+                    aria-controls="cal-day-{{ $d['fecha'] }}"
+                    aria-expanded="{{ $abiertoIni ? 'true' : 'false' }}"
+                    title="{{ ucfirst($d['dia']) }} {{ $d['numero'] }} ({{ $cntNav }} {{ $cntNav === 1 ? 'cita' : 'citas' }})">
                 <span class="p-dia">{{ $d['es_hoy'] ? 'Hoy' : $abrevDia }}</span>
                 <span class="p-num">{{ $d['numero'] }}</span>
                 <span class="p-cnt">{{ $cntNav }}</span>
-            </a>
+            </button>
         @endforeach
     </nav>
+    <div id="cal-swipe-hint" class="cal-swipe-hint" aria-hidden="true"></div>
 
     <div class="cal-grid">
         @foreach($dias as $d)
             @php
                 $cantDia = $d['citas']->count();
-                // En móvil: días pasados arrancan plegados; hoy y futuros arrancan abiertos.
-                // Si la semana no incluye "hoy", dejar todos abiertos.
-                $abiertoMovil = $d['es_hoy'] || !$d['es_pasado'] || !$hayHoyEnSemana;
+                // En móvil: en la semana actual solo Hoy y futuros arrancan abiertos; en otras semanas todos arrancan plegados.
+                $abiertoMovil = $d['es_hoy'] || ($hayHoyEnSemana && !$d['es_pasado']);
             @endphp
             <div id="cal-day-{{ $d['fecha'] }}"
                  class="cal-day {{ $d['es_hoy'] ? 'hoy' : ($d['es_pasado'] ? 'pasado' : '') }} {{ $abiertoMovil ? 'is-open' : '' }}">
@@ -588,6 +725,7 @@
             </div>
         @endforeach
     </div>
+    <div id="cal-scroll-spacer" aria-hidden="true"></div>
 </div>
 @endsection
 
@@ -595,38 +733,251 @@
 <script>
 (function () {
     const isMobile = () => window.matchMedia('(max-width: 992px)').matches;
+    const topbar = document.querySelector('.spa-topbar');
+    const dayNav = document.getElementById('cal-day-nav');
+    const navPlaceholder = document.getElementById('cal-day-nav-placeholder');
+    const scrollSpacer = document.getElementById('cal-scroll-spacer');
+
+    // Fijar cal-day-nav pegada exactamente debajo del header manteniendo su ancho/posición exactos
+    const syncStickyNav = () => {
+        if (!dayNav || !navPlaceholder) return;
+        if (!isMobile()) {
+            dayNav.classList.remove('is-fixed');
+            dayNav.style.top = '';
+            dayNav.style.left = '';
+            dayNav.style.width = '';
+            navPlaceholder.style.height = '0px';
+            navPlaceholder.style.marginLeft = '';
+            navPlaceholder.style.marginRight = '';
+            navPlaceholder.style.marginBottom = '';
+            if (scrollSpacer) scrollSpacer.style.height = '0px';
+            return;
+        }
+        const topbarBottom = topbar ? Math.max(0, Math.round(topbar.getBoundingClientRect().bottom)) : 0;
+        const anchorEl = dayNav.classList.contains('is-fixed') ? navPlaceholder : dayNav;
+        const rect = anchorEl.getBoundingClientRect();
+
+        if (rect.top <= topbarBottom) {
+            if (!dayNav.classList.contains('is-fixed')) {
+                const navRect = dayNav.getBoundingClientRect();
+                const cs = getComputedStyle(dayNav);
+                navPlaceholder.style.height = Math.round(navRect.height) + 'px';
+                navPlaceholder.style.marginLeft = cs.marginLeft;
+                navPlaceholder.style.marginRight = cs.marginRight;
+                navPlaceholder.style.marginBottom = cs.marginBottom;
+                dayNav.classList.add('is-fixed');
+            }
+            const pRect = navPlaceholder.getBoundingClientRect();
+            dayNav.style.top = topbarBottom + 'px';
+            dayNav.style.left = pRect.left + 'px';
+            dayNav.style.width = pRect.width + 'px';
+        } else {
+            if (dayNav.classList.contains('is-fixed')) {
+                dayNav.classList.remove('is-fixed');
+                dayNav.style.top = '';
+                dayNav.style.left = '';
+                dayNav.style.width = '';
+                navPlaceholder.style.height = '0px';
+                navPlaceholder.style.marginLeft = '';
+                navPlaceholder.style.marginRight = '';
+                navPlaceholder.style.marginBottom = '';
+            }
+        }
+    };
+
+    window.addEventListener('scroll', syncStickyNav, { passive: true });
+    window.addEventListener('resize', syncStickyNav, { passive: true });
+    syncStickyNav();
+
+    // Filtros desplegables
+    document.querySelectorAll('[data-filtros-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const body = document.getElementById(btn.getAttribute('data-filtros-toggle'));
+            if (!body) return;
+            const abierto = body.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+            setTimeout(syncStickyNav, 0);
+        });
+    });
+
+    const navPills = document.querySelectorAll('.cal-nav-pill[data-target-day]');
+    const allDays = document.querySelectorAll('.cal-day');
+
+    const syncSpacerAndScroll = (targetEl) => {
+        if (!scrollSpacer || !targetEl || !isMobile()) return;
+        const topbarHeight = topbar ? Math.round(topbar.getBoundingClientRect().height) : 0;
+        const navHeight = dayNav ? Math.round(dayNav.getBoundingClientRect().height) : 0;
+        const stickyOffset = topbarHeight + navHeight;
+
+        const targetDocTop = targetEl.getBoundingClientRect().top + window.scrollY;
+        const desiredScrollY = Math.max(0, Math.round(targetDocTop - stickyOffset));
+
+        // Altura máxima actual sin contar el spacer
+        const currentSpacer = parseFloat(scrollSpacer.style.height) || 0;
+        const docHeightWithoutSpacer = document.documentElement.scrollHeight - currentSpacer;
+        const maxScrollWithoutSpacer = Math.max(0, docHeightWithoutSpacer - window.innerHeight);
+
+        const neededSpacer = desiredScrollY > maxScrollWithoutSpacer
+            ? Math.ceil(desiredScrollY - maxScrollWithoutSpacer)
+            : 0;
+
+        scrollSpacer.style.height = neededSpacer + 'px';
+
+        // Actualizar fijado de cal-day-nav y desplazar justo para apegar el día debajo de cal-day-nav
+        window.scrollTo({ top: desiredScrollY, behavior: 'smooth' });
+    };
+
+    const syncPillState = (dayId, isOpen) => {
+        const pill = document.querySelector(`.cal-nav-pill[data-target-day="${dayId}"]`);
+        const dayEl = document.getElementById(dayId);
+        if (!pill) return;
+        pill.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (!isOpen) {
+            pill.classList.remove('is-target');
+            if (dayEl) dayEl.classList.remove('is-selected');
+        }
+    };
 
     // Plegar / desplegar días en móvil al tocar su encabezado
     document.querySelectorAll('[data-cal-toggle]').forEach((head) => {
         head.addEventListener('click', () => {
             if (!isMobile()) return;
-            const dayEl = document.getElementById(head.getAttribute('data-cal-toggle'));
-            if (dayEl) dayEl.classList.toggle('is-open');
+            const dayId = head.getAttribute('data-cal-toggle');
+            const dayEl = document.getElementById(dayId);
+            if (!dayEl) return;
+            const isOpen = dayEl.classList.toggle('is-open');
+            syncPillState(dayId, isOpen);
         });
     });
 
-    // Barra rápida de días en móvil: desplaza al día seleccionado y lo expande
-    const navPills = document.querySelectorAll('.cal-nav-pill[data-target-day]');
+    // Deslizar izquierda / derecha sobre cal-day-nav para cambiar de semana (conservando filtros activos)
+    const swipeHint = document.getElementById('cal-swipe-hint');
+    let suppressPillClick = false;
+
+    if (dayNav) {
+        const prevUrl = dayNav.getAttribute('data-prev-week-url');
+        const nextUrl = dayNav.getAttribute('data-next-week-url');
+        const SWIPE_THRESHOLD = 55;
+        let startX = 0, startY = 0, lastDx = 0, isSwiping = false, isTracking = false, isNavigating = false;
+
+        const resetSwipeUI = () => {
+            dayNav.classList.remove('is-swiping');
+            dayNav.style.transform = '';
+            dayNav.style.opacity = '';
+            if (swipeHint) swipeHint.classList.remove('show');
+        };
+
+        const showHint = (dx) => {
+            if (!swipeHint) return;
+            const navRect = dayNav.getBoundingClientRect();
+            swipeHint.style.top = (Math.round(navRect.bottom) + 8) + 'px';
+            if (dx < 0) {
+                swipeHint.innerHTML = 'Semana siguiente <i class="bi bi-arrow-right"></i>';
+            } else {
+                swipeHint.innerHTML = '<i class="bi bi-arrow-left"></i> Semana anterior';
+            }
+            swipeHint.classList.add('show');
+        };
+
+        dayNav.addEventListener('touchstart', (e) => {
+            if (isNavigating || !isMobile() || e.touches.length !== 1) return;
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            lastDx = 0;
+            isSwiping = false;
+            isTracking = true;
+        }, { passive: true });
+
+        dayNav.addEventListener('touchmove', (e) => {
+            if (!isTracking || isNavigating || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+
+            if (!isSwiping) {
+                if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                    isSwiping = true;
+                    dayNav.classList.add('is-swiping');
+                } else if (Math.abs(dy) > 12) {
+                    isTracking = false;
+                    return;
+                } else {
+                    return;
+                }
+            }
+
+            lastDx = dx;
+            const clamped = Math.max(-42, Math.min(42, dx * 0.35));
+            dayNav.style.transform = `translateX(${clamped}px)`;
+            dayNav.style.opacity = Math.abs(dx) >= SWIPE_THRESHOLD ? '0.88' : '0.96';
+            showHint(dx);
+        }, { passive: true });
+
+        const finishSwipe = () => {
+            if (!isTracking || isNavigating) return;
+            isTracking = false;
+
+            if (isSwiping && Math.abs(lastDx) >= SWIPE_THRESHOLD) {
+                const targetUrl = lastDx < 0 ? nextUrl : prevUrl;
+                suppressPillClick = true;
+                setTimeout(() => { suppressPillClick = false; }, 350);
+
+                if (targetUrl) {
+                    isNavigating = true;
+                    dayNav.classList.remove('is-swiping');
+                    dayNav.style.transform = `translateX(${lastDx < 0 ? -50 : 50}px)`;
+                    dayNav.style.opacity = '0.45';
+                    setTimeout(() => { window.location.href = targetUrl; }, 90);
+                    return;
+                }
+            } else if (isSwiping) {
+                suppressPillClick = true;
+                setTimeout(() => { suppressPillClick = false; }, 250);
+            }
+
+            isSwiping = false;
+            resetSwipeUI();
+        };
+
+        dayNav.addEventListener('touchend', finishSwipe, { passive: true });
+        dayNav.addEventListener('touchcancel', () => {
+            isTracking = false;
+            isSwiping = false;
+            resetSwipeUI();
+        }, { passive: true });
+    }
+
+    // Barra rápida de días en móvil:
+    // - Primer click en un día: lo abre, resalta su área y lo apega debajo de cal-day-nav (incluso sáb/dom).
+    // - Repetir click en el mismo día activo y abierto: lo cierra, quita el resaltado y contrae el espacio extra.
     navPills.forEach((pill) => {
-        pill.addEventListener('click', (e) => {
-            e.preventDefault();
+        pill.addEventListener('click', () => {
+            if (suppressPillClick) return;
             const targetId = pill.getAttribute('data-target-day');
             const targetEl = document.getElementById(targetId);
             if (!targetEl) return;
 
+            const yaActivoYAbierto = pill.classList.contains('is-target') && targetEl.classList.contains('is-open');
+
+            if (yaActivoYAbierto) {
+                targetEl.classList.remove('is-open', 'is-selected');
+                pill.classList.remove('is-target');
+                pill.setAttribute('aria-expanded', 'false');
+                if (scrollSpacer) scrollSpacer.style.height = '0px';
+                setTimeout(syncStickyNav, 0);
+                return;
+            }
+
             targetEl.classList.add('is-open');
             navPills.forEach((p) => p.classList.remove('is-target'));
+            allDays.forEach((d) => d.classList.remove('is-selected'));
             pill.classList.add('is-target');
+            pill.setAttribute('aria-expanded', 'true');
+            targetEl.classList.add('is-selected');
 
-            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            syncSpacerAndScroll(targetEl);
+            setTimeout(syncStickyNav, 50);
         });
     });
-
-    // Centrar la píldora de HOY dentro de la barra horizontal en móvil
-    const hoyPill = document.querySelector('.cal-nav-pill.hoy');
-    if (hoyPill && isMobile()) {
-        hoyPill.scrollIntoView({ inline: 'center', block: 'nearest' });
-    }
 })();
 </script>
 @endpush

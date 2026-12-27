@@ -55,7 +55,8 @@
 
         <div class="col-md-6">
             <h5 style="color:var(--spa-secondary)">Detalles</h5>
-            <table class="table" style="font-size:.92rem">
+            <div class="table-responsive">
+                <table class="table" style="font-size:.92rem">
                 <tr>
                     <td>Sucursal</td>
                     <td>
@@ -129,19 +130,22 @@
                     </tr>
                 @endif
                 <tr><td>Creada por</td><td><small>{{ $cita->creadaPor?->name ?? '—' }} · {{ $cita->created_at->format('d/m/Y H:i') }}</small></td></tr>
-            </table>
+                </table>
+            </div>
         </div>
 
         <div class="col-12">
             <h5 style="color:var(--spa-secondary)">Servicios</h5>
-            <table class="spa-table">
-                <thead><tr><th>Servicio</th><th>Duración</th><th>Precio</th></tr></thead>
-                <tbody>
-                @foreach($cita->servicios as $s)
-                    <tr><td>{{ $s->descripcion }}</td><td>{{ $s->duracion_min }} min</td><td>{{ $sim }} {{ number_format($s->precio, 2) }}</td></tr>
-                @endforeach
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="spa-table">
+                    <thead><tr><th>Servicio</th><th>Duración</th><th>Precio</th></tr></thead>
+                    <tbody>
+                    @foreach($cita->servicios as $s)
+                        <tr><td>{{ $s->descripcion }}</td><td>{{ $s->duracion_min }} min</td><td>{{ $sim }} {{ number_format($s->precio, 2) }}</td></tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         @if($cita->reprogramaciones->isNotEmpty())

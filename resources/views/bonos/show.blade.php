@@ -75,27 +75,29 @@
             @if($bono->consumos->isEmpty())
                 <p class="text-spa-muted">Sin consumos.</p>
             @else
-                <table class="spa-table">
-                    <thead><tr><th>Fecha</th><th>Descripción</th><th>Cita</th><th>Registrado por</th></tr></thead>
-                    <tbody>
-                    @foreach($bono->consumos as $c)
-                        <tr>
-                            <td>{{ $c->fecha->format('d/m/Y') }}</td>
-                            <td>{{ $c->descripcion }}</td>
-                            <td>
-                                @if($c->cita)
-                                    <a href="{{ route('citas.show', $c->cita) }}" style="font-size:.82rem">
-                                        <i class="bi bi-calendar-event"></i> #{{ $c->cita->id }} · {{ $c->cita->fecha->format('d/m') }} {{ \Carbon\Carbon::parse($c->cita->hora_inicio)->format('H:i') }}
-                                    </a>
-                                @else
-                                    <span class="text-spa-muted">—</span>
-                                @endif
-                            </td>
-                            <td><small>{{ $c->user?->name ?? '—' }}</small></td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="spa-table">
+                        <thead><tr><th>Fecha</th><th>Descripción</th><th>Cita</th><th>Registrado por</th></tr></thead>
+                        <tbody>
+                        @foreach($bono->consumos as $c)
+                            <tr>
+                                <td>{{ $c->fecha->format('d/m/Y') }}</td>
+                                <td>{{ $c->descripcion }}</td>
+                                <td>
+                                    @if($c->cita)
+                                        <a href="{{ route('citas.show', $c->cita) }}" style="font-size:.82rem">
+                                            <i class="bi bi-calendar-event"></i> #{{ $c->cita->id }} · {{ $c->cita->fecha->format('d/m') }} {{ \Carbon\Carbon::parse($c->cita->hora_inicio)->format('H:i') }}
+                                        </a>
+                                    @else
+                                        <span class="text-spa-muted">—</span>
+                                    @endif
+                                </td>
+                                <td><small>{{ $c->user?->name ?? '—' }}</small></td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </div>
     </div>

@@ -39,18 +39,20 @@
             @if($stockBajo->isEmpty())
                 <div class="alert alert-success"><i class="bi bi-check-circle"></i><div>¡Todos los productos están con stock adecuado!</div></div>
             @else
-                <table class="spa-table">
-                    <thead><tr><th>Producto</th><th>Stock</th><th>Mín</th></tr></thead>
-                    <tbody>
-                    @foreach($stockBajo as $p)
-                        <tr>
-                            <td>{{ $p->nombre }}<br><small class="text-spa-muted">{{ $p->categoria?->nombre }}</small></td>
-                            <td><strong style="color:{{ $p->stock_actual <= 0 ? 'var(--spa-danger)' : 'var(--spa-warning)' }}">{{ $p->stock_actual }}</strong></td>
-                            <td>{{ $p->stock_minimo }}</td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="spa-table">
+                        <thead><tr><th>Producto</th><th>Stock</th><th>Mín</th></tr></thead>
+                        <tbody>
+                        @foreach($stockBajo as $p)
+                            <tr>
+                                <td>{{ $p->nombre }}<br><small class="text-spa-muted">{{ $p->categoria?->nombre }}</small></td>
+                                <td><strong style="color:{{ $p->stock_actual <= 0 ? 'var(--spa-danger)' : 'var(--spa-warning)' }}">{{ $p->stock_actual }}</strong></td>
+                                <td>{{ $p->stock_minimo }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
         </div>
     </div>

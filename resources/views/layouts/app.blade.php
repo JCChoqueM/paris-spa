@@ -13,7 +13,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('vendor/clockpicker/bootstrap4-clockpicker.min.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/air-datepicker/air-datepicker.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}?v=13" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v=16" rel="stylesheet">
 
     @if($configEmpresa)
         <style>
