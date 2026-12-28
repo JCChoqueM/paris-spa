@@ -20,10 +20,9 @@ class ClienteController extends Controller
             $query->whereHas('citas', fn ($qc) => $qc->where('profesional_id', $profId))
                 ->withCount([
                     'citas' => fn ($qc) => $qc->where('profesional_id', $profId),
-                    'bonos',
                 ]);
         } else {
-            $query->withCount(['citas', 'ventas', 'bonos']);
+            $query->withCount(['citas', 'ventas']);
         }
 
         $clientes = $query->orderBy('nombre')
@@ -56,10 +55,21 @@ class ClienteController extends Controller
                 'citas' => fn ($qc) => $qc->where('profesional_id', $profId)->orderByDesc('fecha')->orderByDesc('hora_inicio'),
                 'citas.servicios',
                 'citas.profesional',
-                'bonos.plantilla',
+                'citas.productosUsados.producto',
+                'historiales.user',
+                'historiales.cita',
+                'historiales.citaProxima',
             ]);
         } else {
-            $cliente->load(['citas.servicios', 'citas.profesional', 'bonos.plantilla', 'ventas']);
+            $cliente->load([
+                'citas.servicios',
+                'citas.profesional',
+                'citas.productosUsados.producto',
+                'ventas',
+                'historiales.user',
+                'historiales.cita',
+                'historiales.citaProxima',
+            ]);
         }
         return view('clientes.show', compact('cliente'));
     }

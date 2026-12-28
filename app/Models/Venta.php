@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Venta extends Model
 {
     protected $fillable = [
-        'numero', 'cliente_id', 'user_id', 'cita_id', 'fecha',
+        'numero', 'cliente_id', 'user_id', 'cita_id', 'cabina_id', 'fecha',
         'subtotal', 'descuento', 'impuesto', 'total',
         'metodo_pago', 'estado', 'notas',
     ];
@@ -35,6 +35,11 @@ class Venta extends Model
         return $this->belongsTo(Cita::class);
     }
 
+    public function cabina()
+    {
+        return $this->belongsTo(Cabina::class);
+    }
+
     public function items()
     {
         return $this->hasMany(VentaItem::class);
@@ -43,6 +48,39 @@ class Venta extends Model
     public function pagos()
     {
         return $this->hasMany(VentaPago::class);
+    }
+
+    public static function metodoLabel(?string $metodo): string
+    {
+        if ($metodo === 'mixto') {
+            return 'Mixto';
+        }
+        return ConfiguracionEmpresa::METODOS_PAGO_CATALOGO[$metodo]['label']
+            ?? ucfirst((string) $metodo);
+    }
+
+    public static function metodoColor(?string $metodo): string
+    {
+        if ($metodo === 'mixto') {
+            return '#a35880';
+        }
+        return ConfiguracionEmpresa::METODOS_PAGO_CATALOGO[$metodo]['color']
+            ?? '#888888';
+    }
+
+    public function getMetodoLabelAttribute(): string
+    {
+        return self::metodoLabel($this->metodo_pago);
+    }
+
+    public function getMetodoOtroDetalleAttribute(): ?string
+    {
+        if ($this->metodo_pago !== 'otro') {
+            return null;
+        }
+        $pagos = $this->relationLoaded('pagos') ? $this->pagos : $this->pagos()->get();
+        $ref = trim((string) ($pagos->firstWhere('metodo', 'otro')?->referencia ?? ''));
+        return $ref !== '' ? $ref : null;
     }
 
     public static function generarNumero(): string

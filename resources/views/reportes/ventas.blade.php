@@ -45,13 +45,35 @@
         </div>
     </div>
     <div class="col-12 col-xl-4">
-        <div class="spa-card">
-            <h4 style="color:var(--spa-secondary)"><i class="bi bi-credit-card"></i> Por método de pago</h4>
-            @if($porMetodo->isEmpty())
-                <p class="text-spa-muted">Sin datos.</p>
+        <div class="spa-card h-100">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <h4 class="mb-0" style="color:var(--spa-secondary)"><i class="bi bi-credit-card"></i> Por método de pago</h4>
+                <span class="spa-badge dark tabular-nums">{{ $sim }} {{ number_format($totalPorMetodo, 2) }}</span>
+            </div>
+            @if($totalPorMetodo <= 0)
+                <p class="text-spa-muted mb-2">Sin datos en este período.</p>
             @else
-                <div style="height:280px"><canvas id="cMetodos"></canvas></div>
+                <div style="height:190px"><canvas id="cMetodos"></canvas></div>
             @endif
+            <div class="mt-3 pt-2" style="border-top:1px solid var(--spa-border-soft);display:flex;flex-direction:column;gap:.45rem">
+                @foreach($porMetodo as $m)
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center" style="font-size:.82rem">
+                            <span class="d-inline-flex align-items-center gap-2 fw-semibold" style="color:var(--spa-secondary)">
+                                <span style="width:9px;height:9px;border-radius:999px;background:{{ $m->color }};display:inline-block"></span>
+                                {{ $m->label }}
+                            </span>
+                            <span class="tabular-nums d-inline-flex align-items-center gap-2">
+                                <span class="text-spa-muted" style="font-size:.76rem">{{ $sim }} {{ number_format($m->total, 2) }}</span>
+                                <strong style="min-width:46px;text-align:right">{{ number_format($m->porcentaje, 1) }}%</strong>
+                            </span>
+                        </div>
+                        <div style="height:5px;border-radius:999px;background:var(--spa-border-soft);overflow:hidden;margin-top:3px">
+                            <div style="height:100%;width:{{ $m->porcentaje }}%;background:{{ $m->color }};border-radius:999px"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
         </div>
     </div>
 
@@ -95,16 +117,16 @@
         <div class="spa-card">
             <h4 style="color:var(--spa-secondary)"><i class="bi bi-trophy"></i> Top profesionales (por citas realizadas)</h4>
             @if($topProfesionales->isEmpty())<p class="text-spa-muted">Sin datos.</p>@else
-                <div class="table-responsive">
-                    <table class="spa-table">
+                <div class="table-responsive table-cards-wrap">
+                    <table class="spa-table table-cards-mobile">
                         <thead><tr><th>#</th><th>Profesional</th><th>Citas</th><th class="text-end">Ingresos generados</th></tr></thead>
                         <tbody>
                         @foreach($topProfesionales as $i => $p)
                             <tr>
-                                <td><strong>{{ $i + 1 }}</strong></td>
-                                <td>{{ $p->profesional?->name ?? '—' }}</td>
-                                <td>{{ $p->citas }}</td>
-                                <td class="text-end"><strong>{{ $sim }} {{ number_format($p->total, 2) }}</strong></td>
+                                <td data-label="#"><strong>{{ $i + 1 }}</strong></td>
+                                <td class="tc-head"><strong>{{ $p->profesional?->name ?? '—' }}</strong></td>
+                                <td data-label="Citas">{{ $p->citas }}</td>
+                                <td data-label="Ingresos" class="text-end"><strong>{{ $sim }} {{ number_format($p->total, 2) }}</strong></td>
                             </tr>
                         @endforeach
                         </tbody>
@@ -135,14 +157,37 @@ new Chart(document.getElementById('cVentasDia'), {
 });
 @endif
 
-@if(! $porMetodo->isEmpty())
+@if($totalPorMetodo > 0)
+@php $porMetodoConValor = $porMetodo->filter(fn ($m) => $m->total > 0)->values(); @endphp
 new Chart(document.getElementById('cMetodos'), {
     type: 'doughnut',
     data: {
-        labels: @json($porMetodo->pluck('metodo_pago')),
-        datasets: [{ data: @json($porMetodo->pluck('total')), backgroundColor: ['#4d8b58','#487da0','#a87f48','#a35880','#5d4858'], borderColor:'#fff', borderWidth: 3 }]
+        labels: @json($porMetodoConValor->pluck('label')->values()),
+        datasets: [{
+            data: @json($porMetodoConValor->pluck('total')->values()),
+            backgroundColor: @json($porMetodoConValor->pluck('color')->values()),
+            borderColor: '#fff',
+            borderWidth: 3
+        }]
     },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: tooltipCommon } }
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '58%',
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                ...tooltipCommon,
+                callbacks: {
+                    label: ctx => {
+                        const tot = ctx.dataset.data.reduce((s, v) => s + Number(v || 0), 0);
+                        const pct = tot > 0 ? ((ctx.parsed / tot) * 100).toFixed(1) : '0.0';
+                        return '  ' + ctx.label + ': {{ $sim }} ' + Number(ctx.parsed).toFixed(2) + ' (' + pct + '%)';
+                    }
+                }
+            }
+        }
+    }
 });
 @endif
 </script>

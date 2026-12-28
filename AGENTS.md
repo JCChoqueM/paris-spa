@@ -27,6 +27,13 @@ Guía breve para agentes que trabajen en este repositorio (`tpv-EsteticaySPA`).
 
 1. Antes de modificar algo, escribe en HANDOFF.md el objetivo y la lista de todos los cambios planeados como casillas [ ].
 2. Antes de cada cambio márcalo [~] (en curso) y anota qué archivos tocarás.
-3. Al terminarlo y verificarlo márcalo [x] antes de pasar al siguiente.
+3. **Marcado inmediato:** apenas se cumpla y verifique cada paso, objetivo o tarea planeada, marcarla `[x]` de inmediato en `HANDOFF.md` (y en el checklist de la sesión) **antes** de pasar al siguiente paso. **Nunca esperar al final** de todas las tareas para marcarlas en lote.
 4. Si decides algo o aparece un error, anótalo en el momento.
 5. Si te dicen "continúa": lee HANDOFF.md, revisa los archivos del cambio marcado [~] para ver qué quedó a medias y sigue desde ahí. No rehagas lo marcado [x].
+6. **Permisos y autorizaciones:** cada vez que el usuario otorgue un permiso o autorización (de ejecución, archivos, comandos, BD o reglas por rol), añádelo inmediatamente a la sección `## Permisos y autorizaciones acumuladas` de `HANDOFF.md` para no volver a preguntarlo en futuras sesiones. Antes de preguntar por un permiso, revisa esa sección.
+7. **Al limpiar `HANDOFF.md`:** borrar únicamente el historial cerrado de tareas y notas obsoletas. **Nunca borrar** estas secciones:
+   - `## Permisos y autorizaciones acumuladas` (permisos de ejecución del agente y permisos por rol).
+   - `## Instrucciones y decisiones clave para futuras sesiones` (incluye la guía de recuperación de **Bonos**, métodos de pago/moneda mínima `0.10 Bs`, convenciones de `sucursales`/`cabinas`, TPV, Air Datepicker, ClockPicker y caché de assets).
+   - La sección de política de limpieza de `HANDOFF.md`.
+   - `## Objetivo actual` y `## Cambios planeados` (si aún hay tareas `[ ]` o `[~]` pendientes).
+   - El resumen breve de `## Último estado verificado` (actualizarlo en lugar de vaciarlo).

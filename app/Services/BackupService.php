@@ -257,15 +257,15 @@ class BackupService
         // Operacional: siempre se borra
         $operacional = [
             'venta_pagos', 'venta_items', 'ventas',
-            'bono_consumos', 'bonos',
-            'cita_servicios', 'citas',
+            'cita_productos', 'cita_reprogramaciones', 'cita_servicios', 'citas',
+            'cliente_historiales',
             'movimientos_stock',
         ];
 
         // Catálogos: se borran solo en hard reset
         $catalogos = [
-            'clientes', 'bonos_plantillas',
-            'productos', 'proveedores', 'categorias_productos',
+            'clientes',
+            'producto_stocks', 'productos', 'proveedores', 'categorias_productos',
             'tratamientos', 'categorias_tratamientos',
             'cabinas',
         ];

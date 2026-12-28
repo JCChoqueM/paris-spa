@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Bono;
-use App\Models\BonoConsumo;
 use App\Models\Cabina;
 use App\Models\Cita;
+use App\Models\CitaProducto;
 use App\Models\CitaReprogramacion;
 use App\Models\CitaServicio;
 use App\Models\Cliente;
 use App\Models\ConfiguracionEmpresa;
+use App\Models\MovimientoStock;
+use App\Models\Producto;
 use App\Models\Tratamiento;
 use App\Models\User;
 use Carbon\Carbon;
@@ -30,7 +31,7 @@ class CitaController extends Controller
         $fechaFin = $fechaInicio->copy()->addDays(6);
 
         $filtros = $this->extraerFiltros($request);
-        $query = Cita::with(['cliente', 'profesional', 'cabina', 'bono', 'servicios'])
+        $query = Cita::with(['cliente', 'profesional', 'cabina', 'servicios'])
             ->whereBetween('fecha', [$fechaInicio->format('Y-m-d'), $fechaFin->format('Y-m-d')]);
 
         $this->aplicarFiltros($query, $filtros);
@@ -71,7 +72,7 @@ class CitaController extends Controller
     public function lista(Request $request): View
     {
         $filtros = $this->extraerFiltros($request);
-        $query = Cita::with(['cliente', 'profesional', 'cabina', 'bono', 'servicios']);
+        $query = Cita::with(['cliente', 'profesional', 'cabina', 'servicios']);
 
         $this->aplicarFiltros($query, $filtros);
 
@@ -94,6 +95,8 @@ class CitaController extends Controller
     public function create(Request $request): View
     {
         $cita = new Cita([
+            'cliente_id'  => $request->filled('cliente_id') ? $request->integer('cliente_id') : null,
+            'cabina_id'   => $request->filled('cabina_id') ? $request->integer('cabina_id') : null,
             'fecha'       => $request->get('fecha', now()->format('Y-m-d')),
             'hora_inicio' => $request->get('hora', '10:00'),
             'estado'      => 'pendiente',
@@ -104,11 +107,11 @@ class CitaController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $datos = $this->validar($request);
-        $this->validarBonoSeleccionado($datos);
 
-        $notaBono = DB::transaction(function () use ($datos) {
-            $tratamiento = Tratamiento::find($datos['tratamiento_id']);
-            $duracion = $tratamiento?->duracion_min ?? 30;
+        DB::transaction(function () use ($datos) {
+            $tratamientosSel = $this->resolverTratamientos($datos['tratamiento_ids']);
+            $duracion = max(1, (int) $tratamientosSel->sum('duracion_min'));
+            $totalCita = round((float) $tratamientosSel->sum('precio'), 2);
 
             $this->validarAgenda($datos, $duracion, null, true);
 
@@ -118,29 +121,27 @@ class CitaController extends Controller
                 'cliente_id'     => $datos['cliente_id'],
                 'profesional_id' => $datos['estado'] === 'realizada' ? auth()->id() : null,
                 'cabina_id'      => $datos['cabina_id'] ?? null,
-                'bono_id'        => $datos['bono_id'] ?? null,
                 'fecha'          => $datos['fecha'],
                 'hora_inicio'    => $datos['hora_inicio'],
                 'hora_fin'       => $horaFin->format('H:i:s'),
                 'estado'         => $datos['estado'],
-                'total'          => $tratamiento?->precio ?? 0,
+                'total'          => $totalCita,
                 'notas'          => $datos['notas'] ?? null,
                 'creado_por'     => auth()->id(),
             ]);
 
-            CitaServicio::create([
-                'cita_id'        => $cita->id,
-                'tratamiento_id' => $datos['tratamiento_id'],
-                'descripcion'    => $tratamiento?->nombre ?? 'Servicio',
-                'duracion_min'   => $duracion,
-                'precio'         => $tratamiento?->precio ?? 0,
-            ]);
-
-            return $this->consumirBonoSiAplica($cita);
+            foreach ($tratamientosSel as $tratamiento) {
+                CitaServicio::create([
+                    'cita_id'        => $cita->id,
+                    'tratamiento_id' => $tratamiento->id,
+                    'descripcion'    => $tratamiento->nombre,
+                    'duracion_min'   => $tratamiento->duracion_min,
+                    'precio'         => $tratamiento->precio,
+                ]);
+            }
         });
 
-        $msg = 'Cita creada correctamente.' . ($notaBono ? ' ' . $notaBono : '');
-        return redirect()->route('citas.index')->with('success', $msg);
+        return redirect()->route('citas.index')->with('success', 'Cita creada correctamente.');
     }
 
     public function show(Cita $cita): View
@@ -151,9 +152,11 @@ class CitaController extends Controller
             'cliente',
             'profesional',
             'cabina',
-            'bono',
-            'bonoConsumo.bono',
             'servicios.tratamiento',
+            'productosUsados.producto',
+            'productosUsados.cabina',
+            'productosUsados.user',
+            'historiales.user',
             'creadaPor',
             'ventaActiva',
             'reprogramaciones.profesionalAnterior',
@@ -166,10 +169,11 @@ class CitaController extends Controller
         $cfgAgenda = $this->obtenerConfigAgenda();
 
         return view('citas.show', [
-            'cita'          => $cita,
-            'configAgenda'  => $cfgAgenda,
-            'profesionales' => User::where('rol', 'profesional')->where('activo', true)->orderBy('name')->get(['id', 'name']),
-            'cabinas'       => Cabina::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'color']),
+            'cita'              => $cita,
+            'configAgenda'      => $cfgAgenda,
+            'profesionales'     => User::where('rol', 'profesional')->where('activo', true)->orderBy('name')->get(['id', 'name']),
+            'cabinas'           => Cabina::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'color']),
+            'productosInternos' => Producto::activos()->paraUsoInterno()->with('stocks')->orderBy('nombre')->get(),
         ]);
     }
 
@@ -180,47 +184,74 @@ class CitaController extends Controller
 
     public function update(Request $request, Cita $cita): RedirectResponse
     {
-        $datos = $this->validar($request);
-        $this->validarBonoSeleccionado($datos, $cita);
+        $cita->loadMissing(['ventaActiva', 'servicios']);
+        $ventaActiva = $cita->ventaActiva;
 
-        $notas = DB::transaction(function () use ($datos, $cita) {
+        if ($ventaActiva) {
+            // Cita ya cobrada: solo permitir actualizar fecha, hora, sucursal, notas y estado operativo
+            $datos = $request->validate([
+                'cabina_id'   => 'nullable|exists:cabinas,id',
+                'fecha'       => 'required|date',
+                'hora_inicio' => 'required|date_format:H:i',
+                'estado'      => 'required|in:pendiente,confirmada,realizada',
+                'notas'       => 'nullable|string',
+            ], [
+                'estado.in' => 'No se puede cancelar ni marcar como "No asistió" una cita ya cobrada (' . $ventaActiva->numero . '). Anula primero la venta.',
+            ]);
+
+            DB::transaction(function () use ($datos, $cita) {
+                $cita = Cita::whereKey($cita->id)->lockForUpdate()->firstOrFail();
+                $duracion = max(1, (int) ($cita->servicios()->sum('duracion_min') ?: 30));
+                $horaFin = Carbon::parse($datos['hora_inicio'])->addMinutes($duracion);
+
+                $fechaCambio = $cita->fecha->format('Y-m-d') !== Carbon::parse($datos['fecha'])->format('Y-m-d');
+                $horaCambio = substr((string) $cita->hora_inicio, 0, 5) !== substr((string) $datos['hora_inicio'], 0, 5);
+                $this->validarAgenda($datos, $duracion, $cita, $fechaCambio || $horaCambio);
+
+                $datosUpdate = [
+                    'cabina_id'   => $datos['cabina_id'] ?? null,
+                    'fecha'       => $datos['fecha'],
+                    'hora_inicio' => $datos['hora_inicio'],
+                    'hora_fin'    => $horaFin->format('H:i:s'),
+                    'estado'      => $datos['estado'],
+                    'notas'       => $datos['notas'] ?? null,
+                ];
+                if ($datos['estado'] === 'realizada' && $cita->estado !== 'realizada') {
+                    $datosUpdate['profesional_id'] = auth()->id();
+                } elseif ($datos['estado'] !== 'realizada' && $cita->estado === 'realizada') {
+                    $datosUpdate['profesional_id'] = null;
+                }
+                $cita->update($datosUpdate);
+            });
+
+            return redirect()->route('citas.show', $cita)
+                ->with('success', 'Cita actualizada. Cliente y tratamientos se mantuvieron porque la venta ' . $ventaActiva->numero . ' ya está registrada.');
+        }
+
+        $datos = $this->validar($request);
+
+        DB::transaction(function () use ($datos, $cita) {
             $cita = Cita::whereKey($cita->id)->lockForUpdate()->firstOrFail();
-            $tratamiento = Tratamiento::find($datos['tratamiento_id']);
-            $duracion = $tratamiento?->duracion_min ?? 30;
+            $tratamientosSel = $this->resolverTratamientos($datos['tratamiento_ids']);
+            $duracion = max(1, (int) $tratamientosSel->sum('duracion_min'));
+            $totalCita = round((float) $tratamientosSel->sum('precio'), 2);
             $horaFin = Carbon::parse($datos['hora_inicio'])->addMinutes($duracion);
 
             $fechaCambio = $cita->fecha->format('Y-m-d') !== Carbon::parse($datos['fecha'])->format('Y-m-d');
             $horaCambio = substr((string) $cita->hora_inicio, 0, 5) !== substr((string) $datos['hora_inicio'], 0, 5);
             $this->validarAgenda($datos, $duracion, $cita, $fechaCambio || $horaCambio);
 
-            $nuevoBonoId = ! empty($datos['bono_id']) ? (int) $datos['bono_id'] : null;
             $nuevoEstado = $datos['estado'];
-            $cambioCliente = (int) $cita->cliente_id !== (int) $datos['cliente_id'];
-
-            // Revertir consumos previos si dejó de ser realizada, cambió de bono o cambió de cliente
-            $mensajes = [];
-            $consumoExistente = BonoConsumo::where('cita_id', $cita->id)->first();
-            if ($consumoExistente && (
-                $nuevoEstado !== 'realizada'
-                || $cambioCliente
-                || (int) $consumoExistente->bono_id !== $nuevoBonoId
-            )) {
-                $rev = $this->revertirConsumoBono($cita);
-                if ($rev) {
-                    $mensajes[] = $rev;
-                }
-            }
 
             $datosUpdate = [
-                'cliente_id'     => $datos['cliente_id'],
-                'cabina_id'      => $datos['cabina_id'] ?? null,
-                'bono_id'        => $nuevoBonoId,
-                'fecha'          => $datos['fecha'],
-                'hora_inicio'    => $datos['hora_inicio'],
-                'hora_fin'       => $horaFin->format('H:i:s'),
-                'estado'         => $nuevoEstado,
-                'total'          => $tratamiento?->precio ?? 0,
-                'notas'          => $datos['notas'] ?? null,
+                'cliente_id'  => $datos['cliente_id'],
+                'cabina_id'   => $datos['cabina_id'] ?? null,
+                'fecha'       => $datos['fecha'],
+                'hora_inicio' => $datos['hora_inicio'],
+                'hora_fin'    => $horaFin->format('H:i:s'),
+                'estado'      => $nuevoEstado,
+                'total'       => $totalCita,
+                'notas'       => $datos['notas'] ?? null,
             ];
             if ($nuevoEstado === 'realizada' && $cita->estado !== 'realizada') {
                 $datosUpdate['profesional_id'] = auth()->id();
@@ -230,24 +261,18 @@ class CitaController extends Controller
             $cita->update($datosUpdate);
 
             $cita->servicios()->delete();
-            CitaServicio::create([
-                'cita_id'        => $cita->id,
-                'tratamiento_id' => $datos['tratamiento_id'],
-                'descripcion'    => $tratamiento?->nombre ?? 'Servicio',
-                'duracion_min'   => $duracion,
-                'precio'         => $tratamiento?->precio ?? 0,
-            ]);
-
-            $cons = $this->consumirBonoSiAplica($cita);
-            if ($cons) {
-                $mensajes[] = $cons;
+            foreach ($tratamientosSel as $tratamiento) {
+                CitaServicio::create([
+                    'cita_id'        => $cita->id,
+                    'tratamiento_id' => $tratamiento->id,
+                    'descripcion'    => $tratamiento->nombre,
+                    'duracion_min'   => $tratamiento->duracion_min,
+                    'precio'         => $tratamiento->precio,
+                ]);
             }
-
-            return $mensajes;
         });
 
-        $msg = 'Cita actualizada.' . (empty($notas) ? '' : ' ' . implode(' ', $notas));
-        return redirect()->route('citas.show', $cita)->with('success', $msg);
+        return redirect()->route('citas.show', $cita)->with('success', 'Cita actualizada.');
     }
 
     public function reprogramar(Request $request, Cita $cita): RedirectResponse
@@ -320,6 +345,13 @@ class CitaController extends Controller
                     return null;
                 }
 
+                $ventaActiva = $cita->ventaActiva;
+                if ($ventaActiva && in_array($nuevoEstado, ['cancelada', 'no_show'], true)) {
+                    throw ValidationException::withMessages([
+                        'estado' => 'No se puede cambiar a "' . ucfirst(str_replace('_', ' ', $nuevoEstado)) . '" una cita ya cobrada (venta ' . $ventaActiva->numero . '). Anula primero el recibo desde Ventas.',
+                    ]);
+                }
+
                 $updateEstado = ['estado' => $nuevoEstado];
                 if ($nuevoEstado === 'realizada') {
                     $updateEstado['profesional_id'] = auth()->id();
@@ -329,13 +361,7 @@ class CitaController extends Controller
                 $cita->update($updateEstado);
 
                 if ($nuevoEstado === 'realizada') {
-                    $notaBono = $this->consumirBonoSiAplica($cita);
-                    $notaAtendida = 'Atendida por ' . auth()->user()->name . '.';
-                    return trim($notaAtendida . ($notaBono ? ' ' . $notaBono : ''));
-                }
-
-                if ($estadoAnterior === 'realizada') {
-                    return $this->revertirConsumoBono($cita);
+                    return 'Atendida por ' . auth()->user()->name . '.';
                 }
 
                 return null;
@@ -349,17 +375,202 @@ class CitaController extends Controller
         return back()->with('success', $msg);
     }
 
-    public function destroy(Cita $cita): RedirectResponse
+    public function agregarProducto(Request $request, Cita $cita): RedirectResponse
     {
-        $nota = DB::transaction(function () use ($cita) {
-            $cita = Cita::whereKey($cita->id)->lockForUpdate()->firstOrFail();
-            $rev = $this->revertirConsumoBono($cita);
-            $cita->delete();
-            return $rev;
+        $this->autorizarAccesoCita($cita);
+        $haySucursales = Cabina::where('activo', true)->exists();
+        $datos = $request->validate([
+            'producto_id' => 'required|exists:productos,id',
+            'cabina_id'   => [$haySucursales ? 'required' : 'nullable', 'exists:cabinas,id'],
+            'cantidad'    => 'required|integer|min:1',
+            'nota'        => 'nullable|string|max:255',
+        ], [
+            'cabina_id.required' => 'Selecciona la sucursal desde la cual se descontará el producto.',
+        ]);
+
+        $res = DB::transaction(function () use ($cita, $datos) {
+            $producto = Producto::whereKey($datos['producto_id'])->lockForUpdate()->firstOrFail();
+            if (! $producto->activo || ! $producto->para_uso_interno) {
+                throw ValidationException::withMessages([
+                    'producto_id' => 'Solo se pueden descontar productos activos marcados como "Uso interno".',
+                ]);
+            }
+
+            $cantidad = (int) $datos['cantidad'];
+            $cabinaId = ! empty($datos['cabina_id']) ? (int) $datos['cabina_id'] : null;
+
+            if ($cabinaId) {
+                $cabina = Cabina::findOrFail($cabinaId);
+                $stockRow = $producto->obtenerOCrearStock($cabinaId, true);
+                $anterior = (int) $stockRow->stock_actual;
+                if ($cantidad > $anterior) {
+                    throw ValidationException::withMessages([
+                        'cantidad' => "Stock insuficiente de \"{$producto->nombre}\" en {$cabina->nombre} (disponible: {$anterior}).",
+                    ]);
+                }
+                $nuevo = $anterior - $cantidad;
+                $stockRow->update(['stock_actual' => $nuevo]);
+                $producto->sincronizarStockTotal();
+
+                MovimientoStock::create([
+                    'producto_id'    => $producto->id,
+                    'cabina_id'      => $cabinaId,
+                    'cita_id'        => $cita->id,
+                    'tipo'           => 'salida',
+                    'cantidad'       => $cantidad,
+                    'stock_anterior' => $anterior,
+                    'stock_nuevo'    => $nuevo,
+                    'motivo'         => 'Uso interno cita #' . $cita->id,
+                    'referencia'     => 'cita:' . $cita->id,
+                    'user_id'        => auth()->id(),
+                ]);
+            } else {
+                $anterior = (int) $producto->stock_actual;
+                if ($cantidad > $anterior) {
+                    throw ValidationException::withMessages([
+                        'cantidad' => "Stock insuficiente de \"{$producto->nombre}\" (disponible: {$anterior}).",
+                    ]);
+                }
+                $nuevo = $anterior - $cantidad;
+                $producto->update(['stock_actual' => $nuevo]);
+
+                MovimientoStock::create([
+                    'producto_id'    => $producto->id,
+                    'cita_id'        => $cita->id,
+                    'tipo'           => 'salida',
+                    'cantidad'       => $cantidad,
+                    'stock_anterior' => $anterior,
+                    'stock_nuevo'    => $nuevo,
+                    'motivo'         => 'Uso interno cita #' . $cita->id,
+                    'referencia'     => 'cita:' . $cita->id,
+                    'user_id'        => auth()->id(),
+                ]);
+            }
+
+            CitaProducto::create([
+                'cita_id'     => $cita->id,
+                'producto_id' => $producto->id,
+                'cabina_id'   => $cabinaId,
+                'cantidad'    => $cantidad,
+                'nota'        => trim((string) ($datos['nota'] ?? '')) ?: null,
+                'user_id'     => auth()->id(),
+            ]);
+
+            return [$producto->nombre, $cantidad, $producto->unidad];
         });
 
-        $msg = 'Cita eliminada.' . ($nota ? ' ' . $nota : '');
-        return redirect()->route('citas.index')->with('success', $msg);
+        return back()->with('success', "Descontado de uso interno: {$res[1]} {$res[2]} de {$res[0]}.");
+    }
+
+    public function quitarProducto(Cita $cita, CitaProducto $citaProducto): RedirectResponse
+    {
+        $this->autorizarAccesoCita($cita);
+        if ((int) $citaProducto->cita_id !== (int) $cita->id) {
+            abort(404);
+        }
+
+        $res = DB::transaction(function () use ($cita, $citaProducto) {
+            $cp = CitaProducto::whereKey($citaProducto->id)->lockForUpdate()->firstOrFail();
+            $producto = Producto::whereKey($cp->producto_id)->lockForUpdate()->first();
+            $nombre = $producto?->nombre ?? 'Producto';
+            $unidad = $producto?->unidad ?? 'u';
+            $cantidad = (int) $cp->cantidad;
+
+            if ($producto && $cantidad > 0) {
+                $cabinaId = $cp->cabina_id ?: Cabina::where('activo', true)->orderBy('nombre')->value('id');
+                if ($cabinaId) {
+                    $stockRow = $producto->obtenerOCrearStock((int) $cabinaId, true);
+                    $anterior = (int) $stockRow->stock_actual;
+                    $nuevo = $anterior + $cantidad;
+                    $stockRow->update(['stock_actual' => $nuevo]);
+                    $producto->sincronizarStockTotal();
+
+                    MovimientoStock::create([
+                        'producto_id'    => $producto->id,
+                        'cabina_id'      => (int) $cabinaId,
+                        'cita_id'        => $cita->id,
+                        'tipo'           => 'entrada',
+                        'cantidad'       => $cantidad,
+                        'stock_anterior' => $anterior,
+                        'stock_nuevo'    => $nuevo,
+                        'motivo'         => 'Reversión uso interno cita #' . $cita->id,
+                        'referencia'     => 'cita_rev:' . $cita->id,
+                        'user_id'        => auth()->id(),
+                    ]);
+                } else {
+                    $anterior = (int) $producto->stock_actual;
+                    $nuevo = $anterior + $cantidad;
+                    $producto->update(['stock_actual' => $nuevo]);
+
+                    MovimientoStock::create([
+                        'producto_id'    => $producto->id,
+                        'cita_id'        => $cita->id,
+                        'tipo'           => 'entrada',
+                        'cantidad'       => $cantidad,
+                        'stock_anterior' => $anterior,
+                        'stock_nuevo'    => $nuevo,
+                        'motivo'         => 'Reversión uso interno cita #' . $cita->id,
+                        'referencia'     => 'cita_rev:' . $cita->id,
+                        'user_id'        => auth()->id(),
+                    ]);
+                }
+            }
+
+            $cp->delete();
+            return [$nombre, $cantidad, $unidad];
+        });
+
+        return back()->with('success', "Producto quitado y {$res[1]} {$res[2]} de {$res[0]} devueltos al stock.");
+    }
+
+    public function destroy(Cita $cita): RedirectResponse
+    {
+        $cita->loadMissing('ventaActiva');
+        if ($cita->ventaActiva) {
+            return back()->with('error', 'No se puede eliminar una cita ya cobrada (venta ' . $cita->ventaActiva->numero . '). Anula primero el recibo desde Ventas.');
+        }
+
+        DB::transaction(function () use ($cita) {
+            $cita = Cita::whereKey($cita->id)->lockForUpdate()->firstOrFail();
+
+            // Devolver al stock cualquier producto de uso interno descontado en esta cita
+            $usados = CitaProducto::where('cita_id', $cita->id)->get();
+            $fallbackCabinaId = Cabina::where('activo', true)->orderBy('nombre')->value('id');
+            foreach ($usados as $cp) {
+                $producto = Producto::whereKey($cp->producto_id)->lockForUpdate()->first();
+                if (! $producto || $cp->cantidad <= 0) {
+                    continue;
+                }
+                $cabinaId = $cp->cabina_id ?: $fallbackCabinaId;
+                if ($cabinaId) {
+                    $stockRow = $producto->obtenerOCrearStock((int) $cabinaId, true);
+                    $anterior = (int) $stockRow->stock_actual;
+                    $nuevo = $anterior + (int) $cp->cantidad;
+                    $stockRow->update(['stock_actual' => $nuevo]);
+                    $producto->sincronizarStockTotal();
+
+                    MovimientoStock::create([
+                        'producto_id'    => $producto->id,
+                        'cabina_id'      => (int) $cabinaId,
+                        'tipo'           => 'entrada',
+                        'cantidad'       => (int) $cp->cantidad,
+                        'stock_anterior' => $anterior,
+                        'stock_nuevo'    => $nuevo,
+                        'motivo'         => 'Eliminación cita #' . $cita->id,
+                        'referencia'     => 'cita_del:' . $cita->id,
+                        'user_id'        => auth()->id(),
+                    ]);
+                } else {
+                    $anterior = (int) $producto->stock_actual;
+                    $nuevo = $anterior + (int) $cp->cantidad;
+                    $producto->update(['stock_actual' => $nuevo]);
+                }
+            }
+
+            $cita->delete();
+        });
+
+        return redirect()->route('citas.index')->with('success', 'Cita eliminada.');
     }
 
     protected function obtenerConfigAgenda(): array
@@ -476,137 +687,41 @@ class CitaController extends Controller
         }
     }
 
+    protected function resolverTratamientos(array $ids)
+    {
+        $modelos = Tratamiento::whereIn('id', array_unique($ids))->get()->keyBy('id');
+        return collect($ids)
+            ->map(fn ($id) => $modelos->get((int) $id))
+            ->filter()
+            ->values();
+    }
+
     protected function validar(Request $request): array
     {
-        return $request->validate([
-            'cliente_id'     => 'required|exists:clientes,id',
-            'profesional_id' => 'nullable|exists:users,id',
-            'cabina_id'      => 'nullable|exists:cabinas,id',
-            'bono_id'        => 'nullable|exists:bonos,id',
-            'tratamiento_id' => 'required|exists:tratamientos,id',
-            'fecha'          => 'required|date',
-            'hora_inicio'    => 'required|date_format:H:i',
-            'estado'         => 'required|in:pendiente,confirmada,realizada,cancelada,no_show',
-            'notas'          => 'nullable|string',
-        ]);
-    }
-
-    protected function validarBonoSeleccionado(array $datos, ?Cita $cita = null): void
-    {
-        if (empty($datos['bono_id'])) {
-            return;
-        }
-
-        $bono = Bono::find($datos['bono_id']);
-        if (! $bono) {
-            throw ValidationException::withMessages(['bono_id' => 'El bono seleccionado no existe.']);
-        }
-
-        if ((int) $bono->cliente_id !== (int) $datos['cliente_id']) {
-            throw ValidationException::withMessages(['bono_id' => 'El bono seleccionado no pertenece a este cliente.']);
-        }
-
-        // Si esta cita ya tiene consumida una sesión de este mismo bono, permitir conservarlo al editar
-        $yaConsumidoAqui = $cita && BonoConsumo::where('cita_id', $cita->id)
-            ->where('bono_id', $bono->id)
-            ->exists();
-
-        if ($yaConsumidoAqui) {
-            return;
-        }
-
-        if ($bono->estado === 'cancelado') {
-            throw ValidationException::withMessages(['bono_id' => 'El bono seleccionado está cancelado.']);
-        }
-
-        if ($bono->esta_vencido) {
-            $bono->actualizarEstado();
-            throw ValidationException::withMessages([
-                'bono_id' => 'El bono ' . $bono->codigo . ' venció el ' . $bono->fecha_vencimiento->format('d/m/Y') . '.',
-            ]);
-        }
-
-        if ($bono->estado !== 'activo' || $bono->sesiones_restantes <= 0) {
-            throw ValidationException::withMessages(['bono_id' => 'El bono seleccionado ya no tiene sesiones disponibles.']);
-        }
-    }
-
-    protected function consumirBonoSiAplica(Cita $cita): ?string
-    {
-        if (! $cita->bono_id || $cita->estado !== 'realizada') {
-            return null;
-        }
-
-        // Idempotente: si ya existe consumo para esta cita, no descontar otra vez
-        if (BonoConsumo::where('cita_id', $cita->id)->exists()) {
-            return null;
-        }
-
-        $bono = Bono::whereKey($cita->bono_id)->lockForUpdate()->first();
-        if (! $bono) {
-            return null;
-        }
-
-        if ((int) $bono->cliente_id !== (int) $cita->cliente_id) {
-            throw ValidationException::withMessages(['bono_id' => 'El bono vinculado no pertenece al cliente de la cita.']);
-        }
-
-        if ($bono->estado === 'cancelado') {
-            throw ValidationException::withMessages(['bono_id' => 'No se pudo descontar sesión: el bono ' . $bono->codigo . ' está cancelado.']);
-        }
-
-        if ($bono->esta_vencido) {
-            $bono->actualizarEstado();
-            throw ValidationException::withMessages([
-                'bono_id' => 'No se pudo descontar sesión: el bono ' . $bono->codigo . ' venció el ' . $bono->fecha_vencimiento->format('d/m/Y') . '.',
-            ]);
-        }
-
-        if ($bono->estado !== 'activo' || $bono->sesiones_restantes <= 0) {
-            throw ValidationException::withMessages([
-                'bono_id' => 'No se pudo descontar sesión: el bono ' . $bono->codigo . ' no tiene sesiones disponibles.',
-            ]);
-        }
-
-        $serviciosDesc = $cita->servicios()->pluck('descripcion')->join(', ');
-        BonoConsumo::create([
-            'bono_id'     => $bono->id,
-            'cita_id'     => $cita->id,
-            'user_id'     => auth()->id(),
-            'fecha'       => $cita->fecha->toDateString(),
-            'descripcion' => 'Cita #' . $cita->id . ($serviciosDesc ? ' · ' . $serviciosDesc : ''),
+        $datos = $request->validate([
+            'cliente_id'        => 'required|exists:clientes,id',
+            'profesional_id'    => 'nullable|exists:users,id',
+            'cabina_id'         => 'nullable|exists:cabinas,id',
+            'tratamiento_ids'   => 'required_without:tratamiento_id|array|min:1',
+            'tratamiento_ids.*' => 'integer|exists:tratamientos,id',
+            'tratamiento_id'    => 'nullable|exists:tratamientos,id',
+            'fecha'             => 'required|date',
+            'hora_inicio'       => 'required|date_format:H:i',
+            'estado'            => 'required|in:pendiente,confirmada,realizada,cancelada,no_show',
+            'notas'             => 'nullable|string',
+        ], [
+            'tratamiento_ids.required_without' => 'Debes seleccionar al menos un tratamiento.',
+            'tratamiento_ids.min'              => 'Debes seleccionar al menos un tratamiento.',
         ]);
 
-        $bono->increment('sesiones_usadas');
-        $bono->refresh();
-        $bono->actualizarEstado();
+        $ids = ! empty($datos['tratamiento_ids'])
+            ? array_values(array_map('intval', $datos['tratamiento_ids']))
+            : [(int) $datos['tratamiento_id']];
 
-        return 'Se descontó 1 sesión del bono ' . $bono->codigo . ' (' . $bono->sesiones_restantes . ' restante(s)).';
-    }
+        $datos['tratamiento_ids'] = $ids;
+        $datos['tratamiento_id'] = $ids[0];
 
-    protected function revertirConsumoBono(Cita $cita): ?string
-    {
-        $consumos = BonoConsumo::where('cita_id', $cita->id)->get();
-        if ($consumos->isEmpty()) {
-            return null;
-        }
-
-        $codigos = [];
-        foreach ($consumos as $consumo) {
-            $bono = Bono::whereKey($consumo->bono_id)->lockForUpdate()->first();
-            $consumo->delete();
-
-            if ($bono) {
-                $nuevoUso = max(0, (int) $bono->sesiones_usadas - 1);
-                $bono->update(['sesiones_usadas' => $nuevoUso]);
-                $bono->actualizarEstado();
-                $codigos[] = $bono->codigo;
-            }
-        }
-
-        return empty($codigos)
-            ? null
-            : 'Se devolvió la sesión al bono ' . implode(', ', array_unique($codigos)) . '.';
+        return $datos;
     }
 
     protected function extraerFiltros(Request $request): array
@@ -648,41 +763,20 @@ class CitaController extends Controller
 
     protected function vistaForm(Cita $cita): View
     {
-        $bonos = Bono::where(function ($q) use ($cita) {
-            $q->where('estado', 'activo')
-                ->whereRaw('sesiones_usadas < sesiones_total')
-                ->where(function ($qv) {
-                    $qv->whereNull('fecha_vencimiento')
-                        ->orWhereDate('fecha_vencimiento', '>=', Carbon::today());
-                });
-
-            if ($cita->bono_id) {
-                $q->orWhere('id', $cita->bono_id);
-            }
-        })
-            ->orderBy('fecha_vencimiento')
-            ->get()
-            ->map(fn (Bono $b) => [
-                'id'                 => $b->id,
-                'cliente_id'         => $b->cliente_id,
-                'codigo'             => $b->codigo,
-                'nombre'             => $b->nombre,
-                'sesiones_restantes' => $b->sesiones_restantes,
-                'sesiones_total'     => $b->sesiones_total,
-                'vence'              => $b->fecha_vencimiento?->format('d/m/Y'),
-            ])
-            ->values();
+        if ($cita->exists) {
+            $cita->loadMissing(['servicios', 'ventaActiva']);
+        }
 
         $cfgAgenda = $this->obtenerConfigAgenda();
 
         return view('citas.form', [
-            'cita'             => $cita,
-            'clientes'         => Cliente::where('activo', true)->orderBy('nombre')->get(),
-            'profesionales'    => User::where('rol', 'profesional')->where('activo', true)->orderBy('name')->get(),
-            'cabinas'          => Cabina::where('activo', true)->orderBy('nombre')->get(),
-            'tratamientos'     => Tratamiento::with('categoria')->where('activo', true)->orderBy('nombre')->get(),
-            'bonosDisponibles' => $bonos,
-            'configAgenda'     => $cfgAgenda,
+            'cita'          => $cita,
+            'citaYaCobrada' => $cita->exists ? $cita->ventaActiva : null,
+            'clientes'      => Cliente::where('activo', true)->orderBy('nombre')->get(),
+            'profesionales' => User::where('rol', 'profesional')->where('activo', true)->orderBy('name')->get(),
+            'cabinas'       => Cabina::where('activo', true)->orderBy('nombre')->get(),
+            'tratamientos'  => Tratamiento::with('categoria')->where('activo', true)->orderBy('nombre')->get(),
+            'configAgenda'  => $cfgAgenda,
         ]);
     }
 }

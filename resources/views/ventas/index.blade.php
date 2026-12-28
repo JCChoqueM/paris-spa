@@ -55,25 +55,30 @@
     @if($ventas->isEmpty())
         <div class="text-center py-4 text-spa-muted"><i class="bi bi-receipt" style="font-size:2.5rem;opacity:.4"></i><p>Sin ventas en este período.</p></div>
     @else
-        <div class="table-responsive">
-            <table class="spa-table">
+        <div class="table-responsive table-cards-wrap">
+            <table class="spa-table table-cards-mobile">
                 <thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Cajero</th><th>Método</th><th>Total</th><th>Estado</th><th class="text-end">Ver</th></tr></thead>
                 <tbody>
                 @foreach($ventas as $v)
                     <tr>
-                        <td><strong><code>{{ $v->numero }}</code></strong></td>
-                        <td>{{ $v->fecha->format('d/m/Y H:i') }}</td>
-                        <td>{{ $v->cliente?->nombre_completo ?? '— Cliente eventual —' }}</td>
-                        <td><small>{{ $v->user?->name ?? '—' }}</small></td>
-                        <td><span class="spa-badge">{{ ucfirst($v->metodo_pago) }}</span></td>
-                        <td><strong>{{ $sim }} {{ number_format($v->total, 2) }}</strong></td>
-                        <td>
+                        <td class="tc-head"><strong><code>{{ $v->numero }}</code></strong></td>
+                        <td data-label="Fecha">{{ $v->fecha->format('d/m/Y H:i') }}</td>
+                        <td data-label="Cliente">{{ $v->cliente?->nombre_completo ?? '— Cliente eventual —' }}</td>
+                        <td data-label="Cajero"><small>{{ $v->user?->name ?? '—' }}</small></td>
+                        <td data-label="Método">
+                            <span class="spa-badge">{{ $v->metodo_label }}</span>
+                            @if($v->metodo_otro_detalle)
+                                <small class="text-spa-muted d-block" style="font-size:.7rem">{{ $v->metodo_otro_detalle }}</small>
+                            @endif
+                        </td>
+                        <td data-label="Total"><strong>{{ $sim }} {{ number_format($v->total, 2) }}</strong></td>
+                        <td data-label="Estado">
                             @if($v->estado === 'pagada')<span class="spa-badge success">Pagada</span>
                             @elseif($v->estado === 'anulada')<span class="spa-badge danger">Anulada</span>
                             @else<span class="spa-badge warning">Pendiente</span>@endif
                         </td>
-                        <td class="text-end">
-                            <a href="{{ route('ventas.show', $v) }}" class="btn btn-sm" style="background:var(--spa-info);color:#fff"><i class="bi bi-eye"></i></a>
+                        <td class="text-end tc-actions">
+                            <a href="{{ route('ventas.show', $v) }}" class="btn btn-sm" style="background:var(--spa-info);color:#fff" title="Ver ticket"><i class="bi bi-eye"></i></a>
                         </td>
                     </tr>
                 @endforeach

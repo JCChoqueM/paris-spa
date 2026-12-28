@@ -42,15 +42,15 @@
         </div>
     @else
         @php $sim = $configEmpresa?->simbolo_moneda ?? 'Bs'; @endphp
-        <div class="table-responsive">
-            <table class="spa-table">
+        <div class="table-responsive table-cards-wrap">
+            <table class="spa-table table-cards-mobile">
                 <thead>
                     <tr><th>Categoría</th><th>Nombre</th><th>Duración</th><th>Precio</th><th>Comisión</th><th>Estado</th>@if(auth()->user()?->esAdmin())<th class="text-end">Acciones</th>@endif</tr>
                 </thead>
                 <tbody>
                 @foreach($tratamientos as $t)
                     <tr>
-                        <td>
+                        <td data-label="Categoría">
                             @if($t->categoria)
                                 <span class="spa-badge" style="background:{{ $t->categoria->color }};color:#fff">
                                     {{ $t->categoria->nombre }}
@@ -59,16 +59,16 @@
                                 <span class="text-spa-muted">—</span>
                             @endif
                         </td>
-                        <td><strong>{{ $t->nombre }}</strong></td>
-                        <td>{{ $t->duracion_min }} min</td>
-                        <td><strong>{{ $sim }} {{ number_format($t->precio, 2) }}</strong></td>
-                        <td>{{ $t->comision_porcentaje }}%</td>
-                        <td>
+                        <td class="tc-head"><strong>{{ $t->nombre }}</strong></td>
+                        <td data-label="Duración">{{ $t->duracion_min }} min</td>
+                        <td data-label="Precio"><strong>{{ $sim }} {{ number_format($t->precio, 2) }}</strong></td>
+                        <td data-label="Comisión">{{ $t->comision_porcentaje }}%</td>
+                        <td data-label="Estado">
                             @if($t->activo)<span class="spa-badge success">Activo</span>
                             @else<span class="spa-badge danger">Inactivo</span>@endif
                         </td>
                         @if(auth()->user()?->esAdmin())
-                        <td class="text-end">
+                        <td class="text-end tc-actions">
                             <a href="{{ route('tratamientos.edit', $t) }}" class="btn btn-spa-secondary btn-sm"><i class="bi bi-pencil"></i></a>
                             <form action="{{ route('tratamientos.destroy', $t) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar el tratamiento {{ $t->nombre }}?')">
                                 @csrf @method('DELETE')

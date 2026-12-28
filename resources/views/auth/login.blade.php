@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}?v=16" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v=19" rel="stylesheet">
 </head>
 <body>
 <div class="spa-auth-wrapper">
@@ -87,6 +87,6 @@
         </div>
     </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=14"></script>
+<script src="{{ asset('js/app.js') }}?v=15"></script>
 </body>
 </html>

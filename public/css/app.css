@@ -324,8 +324,12 @@ a:hover { color: var(--spa-secondary); }
 }
 .spa-card-header {
     display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 0.6rem;
     margin-bottom: 0.9rem; padding-bottom: 0.7rem;
     border-bottom: 2px solid var(--spa-border-soft);
+}
+.spa-card-header > div:last-child {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
 }
 .spa-card-header h2,
 .spa-card-header h3,
@@ -334,6 +338,14 @@ a:hover { color: var(--spa-secondary); }
     color: var(--spa-secondary);
     font-weight: 700;
     letter-spacing: -0.2px;
+}
+
+/* Etiquetas de formularios consistentes en todas las vistas */
+.form-label {
+    font-weight: 600;
+    font-size: 0.84rem;
+    color: var(--spa-secondary);
+    margin-bottom: 0.3rem;
 }
 
 /* === Stats con tinte y diseño compacto === */
@@ -708,6 +720,8 @@ a:hover { color: var(--spa-secondary); }
     :root { --spa-topbar-h: 46px; }
     .spa-content { padding: 0.55rem 0.55rem; }
     .spa-card { padding: 0.7rem 0.62rem; }
+    .spa-card-header h3 { font-size: 1.06rem; }
+    .spa-card-header .btn { font-size: 0.82rem; padding: 0.38rem 0.72rem; }
     .spa-stat { padding: 0.72rem 0.8rem 0.72rem 0.95rem; }
     .spa-stat .value { font-size: 1.3rem; }
     .spa-topbar { padding: 0 0.6rem; gap: 0.45rem; }
@@ -1215,4 +1229,201 @@ a:hover { color: var(--spa-secondary); }
     transform: translateY(-1px);
     box-shadow: 0 4px 10px rgba(0, 0, 0, .22);
     filter: brightness(1.06);
+}
+
+/* Grupo de botones flotantes en Agenda y Lista de citas (plegar días + volver arriba) */
+.cal-fab-group {
+    position: fixed;
+    right: 16px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    z-index: 1022;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+}
+.cal-fab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 42px;
+    padding: 0 .9rem;
+    border: 1.5px solid rgba(255, 255, 255, .32);
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--spa-primary-dark), var(--spa-secondary));
+    color: #fff;
+    font-size: .8rem;
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 6px 18px rgba(46, 28, 51, .28);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px) scale(.94);
+    transition: opacity .18s ease, transform .18s ease, box-shadow .15s ease;
+    white-space: nowrap;
+}
+.cal-fab-btn.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+.cal-fab-btn:hover {
+    box-shadow: 0 8px 22px rgba(46, 28, 51, .36);
+    transform: translateY(-1px) scale(1.02);
+}
+.cal-fab-btn:focus-visible {
+    outline: 3px solid var(--spa-accent);
+    outline-offset: 2px;
+}
+.cal-fab-collapse {
+    display: none;
+    background: rgba(255, 255, 255, .96);
+    color: var(--spa-secondary);
+    border-color: var(--spa-border);
+    box-shadow: 0 5px 15px rgba(46, 28, 51, .18);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+.cal-fab-collapse:hover {
+    background: #fff;
+    color: var(--spa-primary-dark);
+}
+@media (max-width: 992px) {
+    .cal-fab-collapse { display: inline-flex; }
+}
+@media (max-width: 576px) {
+    .cal-fab-group {
+        right: 12px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        gap: 7px;
+    }
+    .cal-fab-btn {
+        height: 44px;
+        padding: 0 .85rem;
+        font-size: .78rem;
+    }
+}
+
+/* Tablas convertidas en tarjetas compactas en móvil y tablet (sin scroll horizontal) */
+@media (max-width: 992px) {
+    .table-cards-wrap {
+        overflow-x: visible;
+    }
+    .spa-table.table-cards-mobile {
+        display: block;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    .spa-table.table-cards-mobile thead {
+        display: none;
+    }
+    .spa-table.table-cards-mobile tbody {
+        display: flex;
+        flex-direction: column;
+        gap: .62rem;
+    }
+    .spa-table.table-cards-mobile tbody tr {
+        display: flex;
+        flex-direction: column;
+        gap: .22rem;
+        padding: .7rem .82rem;
+        border: 1px solid var(--spa-border-soft);
+        border-left: 4px solid var(--spa-primary);
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(46, 28, 51, .05);
+    }
+    .spa-table.table-cards-mobile tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: .2rem 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        text-align: right !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        min-width: 0;
+        font-size: .86rem;
+    }
+    .spa-table.table-cards-mobile tbody td::before {
+        content: attr(data-label);
+        font-size: .7rem;
+        font-weight: 700;
+        color: var(--spa-muted);
+        text-transform: uppercase;
+        letter-spacing: .35px;
+        text-align: left;
+        flex-shrink: 0;
+    }
+    .spa-table.table-cards-mobile tbody td > .tc-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+        min-width: 0;
+    }
+    .spa-table.table-cards-mobile tbody td.tc-head {
+        display: block;
+        text-align: left !important;
+        font-size: .94rem;
+        padding-bottom: .38rem !important;
+        margin-bottom: .16rem;
+        border-bottom: 1px dashed rgba(164, 133, 152, .35) !important;
+    }
+    .spa-table.table-cards-mobile tbody td.tc-head::before {
+        display: none;
+    }
+    .spa-table.table-cards-mobile tbody td.tc-actions {
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: .35rem;
+        padding-top: .42rem !important;
+        margin-top: .18rem;
+        border-top: 1px solid rgba(164, 133, 152, .24) !important;
+    }
+    .spa-table.table-cards-mobile tbody td.tc-actions::before {
+        display: none;
+    }
+    .spa-table.table-cards-mobile tbody td.tc-actions .btn {
+        min-width: 34px;
+        min-height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .spa-table.table-cards-mobile tbody td[colspan] {
+        display: block;
+        text-align: center !important;
+        padding: 1.25rem .5rem !important;
+    }
+    .spa-table.table-cards-mobile tbody td[colspan]::before {
+        display: none;
+    }
+}
+
+/* Feedback táctil suave y barra de filtros activos en Agenda/Lista */
+.btn-spa-primary:active,
+.btn-spa-secondary:active,
+.btn-spa-dark:active {
+    transform: translateY(0) scale(.98);
+}
+.agenda-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem;
+    font-size: .72rem;
+    padding-top: .15rem;
+}
+.agenda-active-filters-label {
+    font-size: .69rem;
+    font-weight: 700;
+    color: var(--spa-muted);
+    text-transform: uppercase;
+    letter-spacing: .35px;
+    margin-right: .15rem;
 }

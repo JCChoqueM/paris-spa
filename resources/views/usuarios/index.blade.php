@@ -14,23 +14,23 @@
     @if($usuarios->isEmpty())
         <div class="text-center py-4 text-spa-muted"><p>Sin usuarios.</p></div>
     @else
-        <div class="table-responsive">
-            <table class="spa-table">
+        <div class="table-responsive table-cards-wrap">
+            <table class="spa-table table-cards-mobile">
                 <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
                 <tbody>
                 @foreach($usuarios as $u)
                     <tr>
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--spa-primary),var(--spa-accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
+                        <td class="tc-head">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--spa-primary),var(--spa-accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>
                                 <strong>{{ $u->name }}</strong>
                                 @if($u->id === auth()->id())<span class="spa-badge info">Tú</span>@endif
                             </div>
                         </td>
-                        <td>{{ $u->email }}</td>
-                        <td><span class="spa-badge dark">{{ $u->rol_nombre }}</span></td>
-                        <td>@if($u->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
-                        <td class="text-end">
+                        <td data-label="Email">{{ $u->email }}</td>
+                        <td data-label="Rol"><span class="spa-badge dark">{{ $u->rol_nombre }}</span></td>
+                        <td data-label="Estado">@if($u->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
+                        <td class="text-end tc-actions">
                             <a href="{{ route('usuarios.edit', $u) }}" class="btn btn-spa-secondary btn-sm"><i class="bi bi-pencil"></i></a>
                             @if($u->id !== auth()->id())
                                 <form action="{{ route('usuarios.destroy', $u) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar este usuario?')">

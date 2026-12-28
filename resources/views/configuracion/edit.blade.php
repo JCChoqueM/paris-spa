@@ -191,6 +191,50 @@
                                 </label>
                             </div>
                         </div>
+
+                        <div class="col-12 mt-4">
+                            <hr style="border-color:var(--spa-border)">
+                            <h5 class="mb-1" style="color:var(--spa-secondary-dark)">
+                                <i class="bi bi-wallet2 text-spa-primary"></i> Métodos de pago aceptados
+                            </h5>
+                            <p class="text-spa-muted mb-3" style="font-size:.82rem">
+                                Elige qué métodos se mostrarán al cobrar en el <strong>Punto de Venta (TPV)</strong> y en los gráficos del Dashboard y Reportes.
+                                El pago <strong>Mixto</strong> se habilita automáticamente cuando tienes 2 o más métodos activos.
+                            </p>
+                            @php
+                                $metodosCatalogo = \App\Models\ConfiguracionEmpresa::METODOS_PAGO_CATALOGO;
+                                $metodosActivosCfg = old('metodos_pago', $configuracion->metodosPagoActivos());
+                            @endphp
+                            <div class="row g-2">
+                                @foreach($metodosCatalogo as $key => $meta)
+                                    @php $checked = in_array($key, $metodosActivosCfg, true); @endphp
+                                    <div class="col-12 col-sm-6 col-lg-4">
+                                        <label class="d-flex align-items-start gap-2 p-3 h-100"
+                                               style="border:1.5px solid {{ $checked ? 'var(--spa-primary-dark)' : 'var(--spa-border)' }};
+                                                      background:{{ $checked ? 'rgba(212,165,192,0.14)' : '#fff' }};
+                                                      border-radius:12px;cursor:pointer;transition:all .15s"
+                                               data-metodo-card>
+                                            <input type="checkbox" name="metodos_pago[]" value="{{ $key }}"
+                                                   class="form-check-input mt-1 flex-shrink-0"
+                                                   {{ $checked ? 'checked' : '' }}
+                                                   onchange="actualizarTarjetaMetodo(this)">
+                                            <div style="min-width:0">
+                                                <div class="d-flex align-items-center gap-2 fw-bold" style="color:var(--spa-secondary-dark)">
+                                                    <span class="d-inline-flex align-items-center justify-content-center"
+                                                          style="width:26px;height:26px;border-radius:8px;background:{{ $meta['color'] }}22;color:{{ $meta['color'] }}">
+                                                        <i class="bi {{ $meta['ico'] }}"></i>
+                                                    </span>
+                                                    <span>{{ $meta['label'] }}</span>
+                                                </div>
+                                                <div class="text-spa-muted mt-1" style="font-size:.76rem;line-height:1.3">
+                                                    {{ $meta['descripcion'] }}
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -306,6 +350,13 @@
             if (!ap.value) ap.value = '09:00';
             if (!ci.value) ci.value = '20:00';
         }
+    }
+
+    function actualizarTarjetaMetodo(chk) {
+        const card = chk.closest('[data-metodo-card]');
+        if (!card) return;
+        card.style.borderColor = chk.checked ? 'var(--spa-primary-dark)' : 'var(--spa-border)';
+        card.style.background = chk.checked ? 'rgba(212,165,192,0.14)' : '#fff';
     }
 </script>
 @endpush

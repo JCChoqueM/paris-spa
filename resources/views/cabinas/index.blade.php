@@ -22,8 +22,8 @@
             <p class="mt-2">No hay sucursales registradas todavía.</p>
         </div>
     @else
-        <div class="table-responsive">
-            <table class="spa-table">
+        <div class="table-responsive table-cards-wrap">
+            <table class="spa-table table-cards-mobile">
                 <thead>
                     <tr>
                         <th>Color</th><th>Nombre</th><th>Descripción / Dirección</th><th>Estado</th><th class="text-end">Acciones</th>
@@ -32,17 +32,17 @@
                 <tbody>
                 @foreach($cabinas as $c)
                     <tr>
-                        <td><span style="display:inline-block;width:24px;height:24px;border-radius:6px;background:{{ $c->color }};border:1px solid var(--spa-border)"></span></td>
-                        <td><strong>{{ $c->nombre }}</strong></td>
-                        <td>{{ $c->descripcion ?? '—' }}</td>
-                        <td>
+                        <td data-label="Color"><span style="display:inline-block;width:24px;height:24px;border-radius:6px;background:{{ $c->color }};border:1px solid var(--spa-border)"></span></td>
+                        <td class="tc-head"><strong>{{ $c->nombre }}</strong></td>
+                        <td data-label="Dirección">{{ $c->descripcion ?? '—' }}</td>
+                        <td data-label="Estado">
                             @if($c->activo)
                                 <span class="spa-badge success">Activa</span>
                             @else
                                 <span class="spa-badge danger">Inactiva</span>
                             @endif
                         </td>
-                        <td class="text-end">
+                        <td class="text-end tc-actions">
                             <button class="btn btn-spa-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#mCabina"
                                     onclick='abrirEditar(@json($c))'>
                                 <i class="bi bi-pencil"></i>

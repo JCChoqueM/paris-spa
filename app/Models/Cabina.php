@@ -20,6 +20,11 @@ class Cabina extends Model
         return $this->hasMany(Cita::class);
     }
 
+    public function productoStocks()
+    {
+        return $this->hasMany(ProductoStock::class);
+    }
+
     public function scopeActivas($q)
     {
         return $q->where('activo', true);

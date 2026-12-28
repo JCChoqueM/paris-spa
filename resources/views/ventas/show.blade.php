@@ -39,7 +39,8 @@
     <div class="d-flex gap-2">
         <button onclick="window.print()" class="btn btn-spa-primary"><i class="bi bi-printer"></i> Imprimir ticket</button>
         @if($venta->estado === 'pagada' && auth()->user()?->esAdmin())
-        <form action="{{ route('ventas.anular', $venta) }}" method="POST" onsubmit="return confirm('¿Anular esta venta? Se repondrá el stock de los productos y se cancelarán los bonos sin uso.')">
+        @php $confirmAnular = '¿Anular esta venta? Se repondrá el stock de los productos' . ($venta->cita_id ? ' y la cita quedará disponible para cobro nuevamente' : '') . '.'; @endphp
+        <form action="{{ route('ventas.anular', $venta) }}" method="POST" onsubmit="return confirm(@js($confirmAnular))">
             @csrf
             <button class="btn" style="background:var(--spa-danger);color:#fff"><i class="bi bi-x-circle"></i> Anular</button>
         </form>
@@ -59,16 +60,15 @@
 
     <div class="info">
         <div><span>Fecha</span><strong>{{ $venta->fecha->format('d/m/Y H:i') }}</strong></div>
+        @if($venta->cabina)
+            <div><span>Sucursal</span><strong>{{ $venta->cabina->nombre }}</strong></div>
+        @endif
         <div><span>Cliente</span><strong>{{ $venta->cliente?->nombre_completo ?? 'Cliente eventual' }}</strong></div>
         @if($venta->cita)
             <div><span>Cita</span><strong><a href="{{ route('citas.show', $venta->cita) }}" style="color:var(--spa-primary-dark);text-decoration:none">#{{ $venta->cita->id }} · {{ $venta->cita->fecha->format('d/m/Y') }}</a></strong></div>
-            @php $bonoVentaCita = $venta->cita->bonoConsumo?->bono ?? $venta->cita->bono; @endphp
-            @if($bonoVentaCita)
-                <div><span>Bono aplicado</span><strong><code>{{ $bonoVentaCita->codigo }}</code></strong></div>
-            @endif
         @endif
         <div><span>Cajero</span><strong>{{ $venta->user?->name ?? '—' }}</strong></div>
-        <div><span>Método</span><strong>{{ ucfirst($venta->metodo_pago) }}</strong></div>
+        <div><span>Método</span><strong>{{ $venta->metodo_label }}@if($venta->metodo_otro_detalle) <small class="text-spa-muted fw-normal">({{ $venta->metodo_otro_detalle }})</small>@endif</strong></div>
         @if($venta->estado === 'anulada')<div style="color:var(--spa-danger);text-align:center;font-weight:700;margin-top:.5rem">★ ANULADA ★</div>@endif
     </div>
 
@@ -97,20 +97,8 @@
             <div style="font-weight:700;color:var(--spa-secondary);margin-bottom:.25rem"><span>Desglose de pago</span><span></span></div>
             @foreach($venta->pagos as $pago)
                 <div>
-                    <span>{{ ucfirst($pago->metodo) }}@if($pago->referencia) <small style="color:var(--spa-muted)">({{ $pago->referencia }})</small>@endif</span>
+                    <span>{{ $pago->metodo_label }}@if($pago->referencia) <small style="color:var(--spa-muted)">({{ $pago->referencia }})</small>@endif</span>
                     <strong>{{ $sim }} {{ number_format($pago->monto, 2) }}</strong>
-                </div>
-            @endforeach
-        </div>
-    @endif
-
-    @if(isset($bonosEmitidos) && $bonosEmitidos->isNotEmpty())
-        <div class="info mt-3" style="border-top:1px dashed var(--spa-border);border-bottom:none;padding-top:.75rem;margin-bottom:0">
-            <div style="font-weight:700;color:var(--spa-secondary);margin-bottom:.25rem"><span>Bonos emitidos</span><span></span></div>
-            @foreach($bonosEmitidos as $b)
-                <div>
-                    <span><code>{{ $b->codigo }}</code> · {{ $b->nombre }} ({{ $b->sesiones_total }} ses.)</span>
-                    <small>{{ ucfirst($b->estado) }}</small>
                 </div>
             @endforeach
         </div>

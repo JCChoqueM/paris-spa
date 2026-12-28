@@ -21,11 +21,13 @@ class ReporteController extends Controller
 
         $rango = [$desde . ' 00:00:00', $hasta . ' 23:59:59'];
 
+        $ventasCobro = Venta::whereBetween('fecha', $rango)->where('estado', 'pagada')->where('total', '>', 0);
+
         $resumen = [
-            'total'        => (float) Venta::whereBetween('fecha', $rango)->where('estado', 'pagada')->sum('total'),
-            'cantidad'     => Venta::whereBetween('fecha', $rango)->where('estado', 'pagada')->count(),
+            'total'           => (float) (clone $ventasCobro)->sum('total'),
+            'cantidad'        => (clone $ventasCobro)->count(),
             'ticket_promedio' => 0.0,
-            'descuentos'   => (float) Venta::whereBetween('fecha', $rango)->where('estado', 'pagada')->sum('descuento'),
+            'descuentos'      => (float) Venta::whereBetween('fecha', $rango)->where('estado', 'pagada')->sum('descuento'),
         ];
         if ($resumen['cantidad'] > 0) $resumen['ticket_promedio'] = $resumen['total'] / $resumen['cantidad'];
 
@@ -34,21 +36,63 @@ class ReporteController extends Controller
             ->whereBetween('fecha', $rango)->where('estado', 'pagada')
             ->groupBy('dia')->orderBy('dia')->get();
 
-        // Por método (desglosando pagos mixtos desde venta_pagos)
-        $porMetodo = DB::table('venta_pagos')
+        // Por método (desglosando pagos mixtos desde venta_pagos, ordenado de mayor a menor)
+        $porMetodoRaw = DB::table('venta_pagos')
             ->join('ventas', 'ventas.id', '=', 'venta_pagos.venta_id')
             ->selectRaw('venta_pagos.metodo as metodo_pago, SUM(venta_pagos.monto) as total, COUNT(DISTINCT venta_pagos.venta_id) as cantidad')
             ->whereBetween('ventas.fecha', $rango)
             ->where('ventas.estado', 'pagada')
             ->groupBy('venta_pagos.metodo')
-            ->orderByDesc('total')
-            ->get();
+            ->get()
+            ->keyBy('metodo_pago');
 
-        // Top servicios
+        $cfgEmpresa = \App\Models\ConfiguracionEmpresa::obtener();
+        $activosKeys = $cfgEmpresa->metodosPagoActivos();
+        $catalogo = \App\Models\ConfiguracionEmpresa::METODOS_PAGO_CATALOGO;
+        $totalPorMetodo = 0.0;
+        $filasMetodo = [];
+        foreach ($activosKeys as $key) {
+            $r = $porMetodoRaw->get($key);
+            $total = (float) ($r->total ?? 0);
+            $totalPorMetodo += $total;
+            $filasMetodo[] = [
+                'metodo_pago' => $key,
+                'label'       => $catalogo[$key]['label'] ?? ucfirst($key),
+                'color'       => $catalogo[$key]['color'] ?? '#888888',
+                'total'       => $total,
+                'cantidad'    => (int) ($r->cantidad ?? 0),
+            ];
+        }
+        foreach ($catalogo as $key => $meta) {
+            if (in_array($key, $activosKeys, true)) {
+                continue;
+            }
+            $r = $porMetodoRaw->get($key);
+            $total = (float) ($r->total ?? 0);
+            if ($total <= 0) {
+                continue;
+            }
+            $totalPorMetodo += $total;
+            $filasMetodo[] = [
+                'metodo_pago' => $key,
+                'label'       => $meta['label'] . ' (inactivo)',
+                'color'       => '#9b8f99',
+                'total'       => $total,
+                'cantidad'    => (int) ($r->cantidad ?? 0),
+            ];
+        }
+        usort($filasMetodo, fn (array $a, array $b) => ($b['total'] <=> $a['total']) ?: strcmp($a['label'], $b['label']));
+        $porMetodo = collect($filasMetodo)->map(function (array $f) use ($totalPorMetodo) {
+            $f['porcentaje'] = $totalPorMetodo > 0 ? round(($f['total'] / $totalPorMetodo) * 100, 1) : 0.0;
+            return (object) $f;
+        });
+
+        // Top servicios (solo cobrados)
         $topServicios = VentaItem::selectRaw("venta_items.descripcion, venta_items.tipo, SUM(venta_items.cantidad) as cantidad, SUM(venta_items.subtotal) as total")
             ->join('ventas', 'ventas.id', '=', 'venta_items.venta_id')
             ->whereBetween('ventas.fecha', $rango)->where('ventas.estado', 'pagada')
             ->where('venta_items.tipo', 'servicio')
+            ->where('venta_items.subtotal', '>', 0)
             ->groupBy('venta_items.descripcion', 'venta_items.tipo')
             ->orderByDesc('total')->limit(10)->get();
 
@@ -68,7 +112,7 @@ class ReporteController extends Controller
             ->groupBy('profesional_id')->orderByDesc('total')->limit(10)->get();
 
         return view('reportes.ventas', compact(
-            'desde', 'hasta', 'resumen', 'porDia', 'porMetodo',
+            'desde', 'hasta', 'resumen', 'porDia', 'porMetodo', 'totalPorMetodo',
             'topServicios', 'topProductos', 'topProfesionales'
         ));
     }

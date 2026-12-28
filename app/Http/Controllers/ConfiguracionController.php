@@ -42,13 +42,22 @@ class ConfiguracionController extends Controller
             'hora_cierre'         => ['nullable', 'required_unless:sin_horario,1', 'date_format:H:i'],
             'dias_laborales'      => ['nullable', 'array'],
             'dias_laborales.*'    => ['in:lun,mar,mie,jue,vie,sab,dom'],
+            'metodos_pago'        => ['required', 'array', 'min:1'],
+            'metodos_pago.*'      => ['distinct', 'in:efectivo,qr,tarjeta,transferencia,otro'],
             'mensaje_recibo'      => ['nullable', 'string', 'max:500'],
             'terminos_condiciones' => ['nullable', 'string'],
             'logo'                => ['nullable', 'image', 'mimes:jpg,jpeg,png,svg,webp', 'max:2048'],
             'eliminar_logo'       => ['nullable', 'boolean'],
+        ], [
+            'metodos_pago.required' => 'Debes activar al menos un método de pago.',
+            'metodos_pago.min'      => 'Debes activar al menos un método de pago.',
         ]);
 
         $configuracion = ConfiguracionEmpresa::obtener();
+        $datos['metodos_pago'] = array_values(array_intersect(
+            array_keys(ConfiguracionEmpresa::METODOS_PAGO_CATALOGO),
+            $datos['metodos_pago']
+        ));
 
         $datos['impuesto_incluido'] = $request->boolean('impuesto_incluido');
         if ($request->boolean('sin_horario')) {

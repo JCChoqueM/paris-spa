@@ -2,9 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Bono;
-use App\Models\BonoConsumo;
-use App\Models\BonoPlantilla;
 use App\Models\Cabina;
 use App\Models\CategoriaProducto;
 use App\Models\CategoriaTratamiento;
@@ -39,8 +36,6 @@ class DemoDataSeeder extends Seeder
         $this->seedCategoriasProductos();
         $this->seedProductos();
         $this->seedClientes();
-        $this->seedBonosPlantillas();
-        $this->seedBonos();
         $this->seedCitas();
         $this->seedVentas();
         $this->seedMovimientosStock();
@@ -313,104 +308,7 @@ class DemoDataSeeder extends Seeder
     }
 
     /* ========================================================
-     | BONOS PLANTILLAS (precios en Bs)
-     |========================================================*/
-    protected function seedBonosPlantillas(): void
-    {
-        $tratamientos = Tratamiento::pluck('id', 'nombre')->toArray();
-
-        $plantillas = [
-            ['Pack Facial 5 sesiones',           'Limpieza facial profunda',           950,  5, 180],
-            ['Pack Antiedad 3 sesiones',         'Antiedad con colágeno',             1100,  3, 120],
-            ['Pack Masajes 10 sesiones',         'Masaje relajante 60 min',           2100, 10, 365],
-            ['Pack Masaje Piedras 4 sesiones',   'Masaje con piedras calientes',      1380,  4, 180],
-            ['Pack Depilación 8 sesiones',       'Depilación piernas completas',      1350,  8, 240],
-            ['Pack Manicura 6 sesiones',         'Manicura semipermanente',            650,  6, 180],
-            ['Pack Pedicura 5 sesiones',         'Pedicura SPA',                       680,  5, 180],
-            ['Pack Capilar 4 sesiones',          'Tratamiento capilar nutritivo',      860,  4, 150],
-            ['Pack Keratina 3 sesiones',         'Hidratación con keratina',          1200,  3, 180],
-            ['Pack Pestañas 3 sesiones',         'Lifting de pestañas',                540,  3, 120],
-            ['Pack Corporales 6 sesiones',       'Envoltura de algas marinas',        2050,  6, 240],
-            ['Pack VIP completo (5 rituales)',   'Ritual de bienvenida (3 servicios)',3500,  5, 365],
-        ];
-
-        foreach ($plantillas as [$n, $tratNombre, $p, $s, $v]) {
-            BonoPlantilla::firstOrCreate(['nombre' => $n], [
-                'descripcion'    => $n,
-                'precio'         => $p,
-                'sesiones_total' => $s,
-                'validez_dias'   => $v,
-                'tratamiento_id' => $tratamientos[$tratNombre] ?? null,
-                'activo'         => true,
-            ]);
-        }
-    }
-
-    /* ========================================================
-     | BONOS VENDIDOS (18 registros en distintos estados)
-     |========================================================*/
-    protected function seedBonos(): void
-    {
-        $clientes   = Cliente::pluck('id')->toArray();
-        $plantillas = BonoPlantilla::all();
-        if (empty($clientes) || $plantillas->isEmpty()) return;
-
-        $escenarios = [
-            // 12 activos con sesiones disponibles
-            ...array_fill(0, 12, 'activo'),
-            // 3 agotados
-            'agotado', 'agotado', 'agotado',
-            // 2 vencidos
-            'vencido', 'vencido',
-            // 1 cancelado
-            'cancelado',
-        ];
-
-        foreach ($escenarios as $i => $escenario) {
-            $plantilla = $plantillas[$i % $plantillas->count()];
-            $clienteId = $clientes[$i % count($clientes)];
-
-            if ($escenario === 'vencido') {
-                $fechaCompra = Carbon::today()->subDays($plantilla->validez_dias + random_int(10, 45));
-                $fechaVence  = $fechaCompra->copy()->addDays($plantilla->validez_dias);
-                $usadas      = random_int(1, max(1, $plantilla->sesiones_total - 2));
-                $estado      = 'vencido';
-            } elseif ($escenario === 'agotado') {
-                $fechaCompra = Carbon::today()->subDays(random_int(25, 60));
-                $fechaVence  = $fechaCompra->copy()->addDays($plantilla->validez_dias);
-                $usadas      = $plantilla->sesiones_total;
-                $estado      = 'agotado';
-            } elseif ($escenario === 'cancelado') {
-                $fechaCompra = Carbon::today()->subDays(random_int(10, 30));
-                $fechaVence  = $fechaCompra->copy()->addDays($plantilla->validez_dias);
-                $usadas      = 1;
-                $estado      = 'cancelado';
-            } else {
-                $fechaCompra = Carbon::today()->subDays(random_int(1, 35));
-                $fechaVence  = $fechaCompra->copy()->addDays($plantilla->validez_dias);
-                $usadas      = random_int(0, max(1, $plantilla->sesiones_total - 2));
-                $estado      = 'activo';
-            }
-
-            Bono::create([
-                'codigo'            => 'BNO-' . strtoupper(Str::random(6)),
-                'cliente_id'        => $clienteId,
-                'plantilla_id'      => $plantilla->id,
-                'nombre'            => $plantilla->nombre,
-                'sesiones_total'    => $plantilla->sesiones_total,
-                'sesiones_usadas'   => $usadas,
-                'fecha_compra'      => $fechaCompra->format('Y-m-d'),
-                'fecha_vencimiento' => $fechaVence->format('Y-m-d'),
-                'precio_pagado'     => $plantilla->precio,
-                'estado'            => $estado,
-                'created_at'        => $fechaCompra,
-                'updated_at'        => $fechaCompra,
-            ]);
-        }
-    }
-
-    /* ========================================================
-     | CITAS (60 registros distribuidos + varias ligadas a bonos)
+     | CITAS (60 registros distribuidos)
      |========================================================*/
     protected function seedCitas(): void
     {
@@ -418,7 +316,6 @@ class DemoDataSeeder extends Seeder
         $profesionales = User::where('rol', 'profesional')->pluck('id')->toArray();
         $cabinas       = Cabina::pluck('id')->toArray();
         $tratamientos  = Tratamiento::all();
-        $bonosActivos  = Bono::where('estado', 'activo')->get();
         $admin         = User::where('rol', 'admin')->value('id');
 
         if (empty($clientes) || empty($profesionales) || empty($cabinas) || $tratamientos->isEmpty()) {
@@ -457,13 +354,7 @@ class DemoDataSeeder extends Seeder
             $hora = $horarios[$idx % count($horarios)];
             $tratamiento = $tratamientos->random();
 
-            $bono = null;
-            if ($bonosActivos->isNotEmpty() && in_array($idx, [24, 25, 28, 38, 39, 43], true)) {
-                $bono = $bonosActivos[$idx % $bonosActivos->count()];
-                $clienteId = $bono->cliente_id;
-            } else {
-                $clienteId = $clientes[array_rand($clientes)];
-            }
+            $clienteId = $clientes[array_rand($clientes)];
 
             $horaInicio = Carbon::parse($hora);
             $horaFin = $horaInicio->copy()->addMinutes($tratamiento->duracion_min);
@@ -472,13 +363,12 @@ class DemoDataSeeder extends Seeder
                 'cliente_id'     => $clienteId,
                 'profesional_id' => $profesionales[$idx % count($profesionales)],
                 'cabina_id'      => $cabinas[$idx % count($cabinas)],
-                'bono_id'        => $bono?->id,
                 'fecha'          => $fecha->format('Y-m-d'),
                 'hora_inicio'    => $horaInicio->format('H:i:s'),
                 'hora_fin'       => $horaFin->format('H:i:s'),
                 'estado'         => $estado,
                 'total'          => $tratamiento->precio,
-                'notas'          => $bono ? 'Sesión vinculada al bono ' . $bono->codigo : null,
+                'notas'          => null,
                 'creado_por'     => $admin,
                 'created_at'     => $fecha->copy()->setTime(8, 30),
                 'updated_at'     => $fecha->copy()->setTime(8, 30),
@@ -491,16 +381,6 @@ class DemoDataSeeder extends Seeder
                 'duracion_min'   => $tratamiento->duracion_min,
                 'precio'         => $tratamiento->precio,
             ]);
-
-            if ($bono && $estado === 'realizada') {
-                BonoConsumo::create([
-                    'bono_id'     => $bono->id,
-                    'cita_id'     => $cita->id,
-                    'user_id'     => $admin,
-                    'fecha'       => $fecha->format('Y-m-d'),
-                    'descripcion' => 'Consumo automático cita #' . $cita->id,
-                ]);
-            }
         }
     }
 
@@ -516,7 +396,7 @@ class DemoDataSeeder extends Seeder
         $productos    = Producto::all();
         if (empty($clientes) || empty($usuarios) || $tratamientos->isEmpty()) return;
 
-        $metodos = ['efectivo', 'tarjeta', 'transferencia', 'efectivo', 'tarjeta', 'transferencia', 'mixto'];
+        $metodos = ['efectivo', 'qr', 'efectivo', 'qr', 'mixto'];
         $consec = 1;
 
         $ventasACrear = [
@@ -618,7 +498,7 @@ class DemoDataSeeder extends Seeder
                 ]);
                 VentaPago::create([
                     'venta_id'   => $venta->id,
-                    'metodo'     => 'transferencia',
+                    'metodo'     => 'qr',
                     'monto'      => $resto,
                     'referencia' => 'QR-BNB-' . random_int(100000, 999999),
                 ]);
@@ -627,7 +507,7 @@ class DemoDataSeeder extends Seeder
                     'venta_id'   => $venta->id,
                     'metodo'     => $metodo,
                     'monto'      => $total,
-                    'referencia' => $metodo === 'transferencia' ? 'QR-BCP-' . random_int(100000, 999999) : null,
+                    'referencia' => $metodo === 'qr' ? 'QR-BCP-' . random_int(100000, 999999) : null,
                 ]);
             }
         }

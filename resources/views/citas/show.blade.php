@@ -1,6 +1,370 @@
 @extends('layouts.app')
 @section('titulo', 'Cita #' . $cita->id)
 
+@push('styles')
+<style>
+    .cita-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: .84rem;
+        font-weight: 600;
+        color: var(--spa-muted);
+        text-decoration: none;
+        margin-bottom: .75rem;
+        transition: color .14s ease;
+    }
+    .cita-back-link:hover { color: var(--spa-primary-dark); }
+
+    /* Hero / resumen principal */
+    .cita-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 1.15rem 1.25rem;
+        border-radius: var(--spa-radius);
+        background: #fff;
+        border: 1px solid var(--spa-border-soft);
+        border-left: 6px solid var(--hero-accent, var(--spa-primary));
+        box-shadow: 0 4px 16px rgba(46, 28, 51, .06);
+        margin-bottom: 1rem;
+    }
+    .cita-hero-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    .cita-hero-date {
+        font-size: 1.32rem;
+        font-weight: 800;
+        color: var(--spa-secondary-dark);
+        line-height: 1.2;
+        margin: 0;
+    }
+    .cita-hero-id {
+        font-size: .74rem;
+        font-weight: 700;
+        color: var(--spa-muted);
+        background: var(--spa-surface-soft);
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+    }
+    .cita-hero-time {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: .35rem;
+        font-size: .96rem;
+        font-weight: 700;
+        color: var(--spa-primary-dark);
+        font-variant-numeric: tabular-nums;
+    }
+    .cita-hero-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .45rem;
+        margin-top: .7rem;
+    }
+    .cita-estado-desc {
+        font-size: .8rem;
+        color: var(--spa-muted);
+        margin-top: .35rem;
+    }
+    .cita-hero-total-box {
+        text-align: right;
+        background: var(--spa-surface-tint);
+        border: 1px solid var(--spa-border-soft);
+        border-radius: 12px;
+        padding: .55rem .95rem;
+        min-width: 132px;
+    }
+    .cita-hero-total-box .lbl {
+        font-size: .7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .5px;
+        color: var(--spa-muted);
+    }
+    .cita-hero-total-box .val {
+        font-size: 1.38rem;
+        font-weight: 800;
+        color: var(--spa-secondary-dark);
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+    }
+    .cita-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+        margin-top: .95rem;
+        padding-top: .9rem;
+        border-top: 1px solid var(--spa-border-soft);
+    }
+    .cita-hero-actions .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-weight: 600;
+    }
+
+    /* Selector visual de estado */
+    .cita-status-card {
+        background: #fff;
+        border: 1px solid var(--spa-border-soft);
+        border-radius: var(--spa-radius);
+        padding: .9rem 1.1rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 10px rgba(46, 28, 51, .04);
+    }
+    .cita-status-title {
+        font-size: .78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .45px;
+        color: var(--spa-muted);
+        margin-bottom: .6rem;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .cita-status-groups {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem 1rem;
+    }
+    .cita-status-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .4rem;
+    }
+    .cita-status-divider {
+        width: 1px;
+        height: 24px;
+        background: var(--spa-border-soft);
+    }
+    .cita-step-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: .4rem .82rem;
+        border-radius: 999px;
+        border: 1.5px solid var(--step-border, var(--spa-border));
+        background: #fff;
+        color: var(--step-text, var(--spa-secondary));
+        font-size: .8rem;
+        font-weight: 700;
+        line-height: 1.2;
+        cursor: pointer;
+        transition: all .14s ease;
+    }
+    .cita-step-btn:hover {
+        background: var(--step-bg, var(--spa-surface-tint));
+        transform: translateY(-1px);
+    }
+    .cita-step-btn.is-current {
+        background: var(--step-solid, var(--spa-primary-dark));
+        border-color: var(--step-solid, var(--spa-primary-dark));
+        color: #fff;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, .14);
+        cursor: default;
+        transform: none;
+    }
+    .cita-step-btn:focus-visible {
+        outline: 3px solid var(--spa-accent);
+        outline-offset: 2px;
+    }
+
+    /* Tarjetas de contenido */
+    .cita-section-title {
+        font-size: .95rem;
+        font-weight: 700;
+        color: var(--spa-secondary);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin: 0 0 .8rem;
+    }
+    .cita-section-title i { color: var(--spa-primary); }
+
+    /* Lista de servicios */
+    .cita-service-item {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: .68rem 0;
+        border-bottom: 1px dashed rgba(164, 133, 152, .35);
+    }
+    .cita-service-item:first-child { padding-top: 0; }
+    .cita-service-name {
+        font-weight: 600;
+        color: var(--spa-text);
+        font-size: .92rem;
+        line-height: 1.3;
+    }
+    .cita-service-dur {
+        font-size: .78rem;
+        color: var(--spa-muted);
+        margin-top: 2px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .cita-service-price {
+        font-weight: 700;
+        color: var(--spa-secondary-dark);
+        font-size: .92rem;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .cita-service-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding-top: .78rem;
+        margin-top: .1rem;
+    }
+    .cita-service-summary .sum-meta {
+        font-size: .82rem;
+        color: var(--spa-muted);
+        font-weight: 600;
+    }
+    .cita-service-summary .sum-total {
+        font-size: 1.12rem;
+        font-weight: 800;
+        color: var(--spa-primary-darker);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Tarjeta cliente */
+    .cita-client-row {
+        display: flex;
+        align-items: center;
+        gap: .8rem;
+    }
+    .cita-client-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--spa-primary), var(--spa-accent));
+        color: #fff;
+        font-size: 1.2rem;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 3px 10px rgba(122, 61, 94, .22);
+    }
+    .cita-client-name {
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: var(--spa-secondary-dark);
+        line-height: 1.25;
+    }
+    .cita-contact-list {
+        display: flex;
+        flex-direction: column;
+        gap: .4rem;
+        margin: .85rem 0;
+        font-size: .86rem;
+    }
+    .cita-contact-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--spa-text);
+        text-decoration: none;
+        overflow-wrap: anywhere;
+    }
+    .cita-contact-item:hover { color: var(--spa-primary-dark); }
+    .cita-contact-item i { color: var(--spa-primary); width: 16px; text-align: center; flex-shrink: 0; }
+
+    /* Lista de información adicional */
+    .cita-info-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: .6rem 0;
+        border-bottom: 1px solid var(--spa-border-soft);
+        font-size: .86rem;
+    }
+    .cita-info-row:first-of-type { padding-top: 0; }
+    .cita-info-row:last-of-type { border-bottom: 0; padding-bottom: 0; }
+    .cita-info-lbl {
+        color: var(--spa-muted);
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    .cita-info-val {
+        text-align: right;
+        color: var(--spa-text);
+        min-width: 0;
+    }
+
+    /* Notas */
+    .cita-notes-box {
+        background: var(--spa-surface-tint);
+        border: 1px solid var(--spa-border-soft);
+        border-left: 4px solid var(--spa-accent);
+        border-radius: 10px;
+        padding: .75rem .9rem;
+        font-size: .9rem;
+        color: var(--spa-text);
+        white-space: pre-line;
+        line-height: 1.45;
+    }
+
+    /* Zona de peligro separada */
+    .cita-danger-zone {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .75rem;
+        margin-top: .5rem;
+        padding: .8rem 1rem;
+        border-radius: 12px;
+        border: 1px dashed rgba(214, 54, 56, .38);
+        background: rgba(214, 54, 56, .03);
+    }
+    .cita-danger-zone small {
+        color: var(--spa-muted);
+        font-size: .8rem;
+    }
+
+    @media (max-width: 576px) {
+        .cita-hero { padding: .95rem .95rem; }
+        .cita-hero-date { font-size: 1.12rem; }
+        .cita-hero-total-box {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            padding: .48rem .8rem;
+        }
+        .cita-hero-total-box .val { font-size: 1.18rem; }
+        .cita-hero-actions .btn { flex: 1 1 auto; }
+        .cita-status-divider { display: none; }
+        .cita-step-btn { flex: 1 1 auto; justify-content: center; font-size: .77rem; padding: .38rem .6rem; }
+        .cita-info-row { flex-direction: column; gap: .2rem; }
+        .cita-info-val { text-align: left; }
+    }
+</style>
+@endpush
+
 @section('contenido')
 @php
     $sim = $configEmpresa?->simbolo_moneda ?? 'Bs';
@@ -8,25 +372,79 @@
     $puedeAgendar = $user?->tieneRol(['admin', 'recepcionista']) ?? false;
     $puedeCobrar = $user?->tieneRol(['admin', 'recepcionista', 'cajero']) ?? false;
     $puedeCambiarEstado = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
+    $duracionTotal = (int) $cita->servicios->sum('duracion_min');
+
+    $estadoMeta = [
+        'pendiente'  => ['var' => 'var(--spa-warning)', 'bg' => 'var(--spa-warning-bg)', 'txt' => '#8a4b00', 'icon' => 'bi-hourglass-split',  'lbl' => 'Pendiente',  'desc' => 'Registrada y pendiente de confirmación.'],
+        'confirmada' => ['var' => 'var(--spa-info)',    'bg' => 'var(--spa-info-bg)',    'txt' => '#13497d', 'icon' => 'bi-check-circle',     'lbl' => 'Confirmada', 'desc' => 'Confirmada por el cliente.'],
+        'realizada'  => ['var' => 'var(--spa-success)', 'bg' => 'var(--spa-success-bg)', 'txt' => '#155d2c', 'icon' => 'bi-patch-check-fill', 'lbl' => 'Realizada',  'desc' => 'Servicio atendido y completado.'],
+        'cancelada'  => ['var' => 'var(--spa-danger)',  'bg' => 'var(--spa-danger-bg)',  'txt' => '#841c1d', 'icon' => 'bi-x-circle',         'lbl' => 'Cancelada',  'desc' => 'Cita cancelada con anticipación.'],
+        'no_show'    => ['var' => 'var(--spa-noshow)',  'bg' => 'var(--spa-noshow-bg)',  'txt' => '#4c1d95', 'icon' => 'bi-person-x-fill',    'lbl' => 'No asistió', 'desc' => 'El cliente no se presentó a la cita.'],
+    ];
+    $actualMeta = $estadoMeta[$cita->estado] ?? $estadoMeta['pendiente'];
+
+    $sucCol = $cita->cabina?->color ?: '#7a3d5e';
+    $h = ltrim($sucCol, '#');
+    $sucBg = strlen($h) === 6
+        ? sprintf('#%02x%02x%02x', (int) round(hexdec(substr($h,0,2))*0.22 + 255*0.78), (int) round(hexdec(substr($h,2,2))*0.22 + 255*0.78), (int) round(hexdec(substr($h,4,2))*0.22 + 255*0.78))
+        : '#f3e8ef';
 @endphp
 
-<div class="spa-card">
-    <div class="spa-card-header">
-        <div>
-            <h3>
-                <i class="bi bi-calendar-event text-spa-primary"></i> Cita del {{ $cita->fecha->locale('es')->isoFormat('D [de] MMMM YYYY') }}
-            </h3>
-            <small class="text-spa-muted">{{ \Carbon\Carbon::parse($cita->hora_inicio)->format('H:i') }} — {{ \Carbon\Carbon::parse($cita->hora_fin)->format('H:i') }}</small>
+<a href="{{ route('citas.index') }}" class="cita-back-link">
+    <i class="bi bi-arrow-left"></i> Volver a la agenda
+</a>
+
+{{-- Resumen principal --}}
+<section class="cita-hero" style="--hero-accent: {{ $actualMeta['var'] }}">
+    <div class="cita-hero-top">
+        <div style="min-width:0;flex:1">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h2 class="cita-hero-date">{{ ucfirst($cita->fecha->locale('es')->isoFormat('dddd D [de] MMMM, YYYY')) }}</h2>
+                <span class="cita-hero-id">#{{ $cita->id }}</span>
+                @if($cita->fecha->isToday())
+                    <span class="badge-hoy">Hoy</span>
+                @endif
+            </div>
+            <div class="cita-hero-time">
+                <i class="bi bi-clock"></i>
+                <span>{{ \Carbon\Carbon::parse($cita->hora_inicio)->format('H:i') }} – {{ \Carbon\Carbon::parse($cita->hora_fin)->format('H:i') }}</span>
+                @if($duracionTotal > 0)
+                    <span class="text-spa-muted fw-semibold" style="font-size:.82rem">({{ $duracionTotal }} min)</span>
+                @endif
+            </div>
+            <div class="cita-hero-badges">
+                <span class="spa-badge {{ $cita->estado_badge }}">
+                    <i class="bi {{ $actualMeta['icon'] }}"></i> {{ $cita->estado_label }}
+                </span>
+                @if($cita->cabina)
+                    <span class="badge-sucursal badge-sucursal-lg" style="--suc-color: {{ $sucCol }}; --suc-bg: {{ $sucBg }}">
+                        <i class="bi bi-building-fill" style="color:{{ $sucCol }}"></i>
+                        {{ $cita->cabina->nombre }}
+                    </span>
+                @endif
+                @if($cita->ventaActiva)
+                    <span class="spa-badge success"><i class="bi bi-check2-all"></i> Cobrada</span>
+                @endif
+            </div>
+            <div class="cita-estado-desc">{{ $actualMeta['desc'] }}</div>
         </div>
-        <div class="d-flex gap-2 flex-wrap">
+
+        <div class="cita-hero-total-box">
+            <div class="lbl">Total</div>
+            <div class="val">{{ $sim }} {{ number_format($cita->total, 2) }}</div>
+        </div>
+    </div>
+
+    @if($puedeCobrar || $puedeAgendar)
+        <div class="cita-hero-actions">
             @if($puedeCobrar)
                 @if($cita->ventaActiva)
-                    <a href="{{ route('ventas.show', $cita->ventaActiva) }}" class="btn btn-sm" style="background:var(--spa-success);color:#fff;align-self:center">
-                        <i class="bi bi-receipt"></i> Cobrada ({{ $cita->ventaActiva->numero }})
+                    <a href="{{ route('ventas.show', $cita->ventaActiva) }}" class="btn" style="background:var(--spa-success);color:#fff">
+                        <i class="bi bi-receipt"></i> Ver recibo ({{ $cita->ventaActiva->numero }})
                     </a>
                 @elseif(!in_array($cita->estado, ['cancelada', 'no_show'], true))
                     <a href="{{ route('ventas.tpv', ['cita_id' => $cita->id]) }}" class="btn" style="background:var(--spa-success);color:#fff">
-                        <i class="bi bi-cash-coin"></i> {{ $cita->bono || $cita->bonoConsumo ? 'Cobrar (con bono)' : 'Cobrar' }}
+                        <i class="bi bi-cash-coin"></i> Cobrar cita
                     </a>
                 @endif
             @endif
@@ -36,210 +454,435 @@
                 </button>
             @endif
             @if($puedeAgendar)
-                <a href="{{ route('citas.edit', $cita) }}" class="btn btn-spa-primary"><i class="bi bi-pencil"></i> Editar</a>
+                <a href="{{ route('citas.edit', $cita) }}" class="btn btn-spa-primary">
+                    <i class="bi bi-pencil"></i> Editar
+                </a>
             @endif
-            <a href="{{ route('citas.index') }}" class="btn btn-spa-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
         </div>
+    @endif
+</section>
+
+{{-- Cambio rápido de estado --}}
+<section class="cita-status-card" aria-label="Estado de la cita">
+    <div class="cita-status-title">
+        <i class="bi bi-arrow-repeat"></i>
+        <span>{{ $puedeCambiarEstado ? 'Actualizar estado de la cita' : 'Estado de la cita' }}</span>
     </div>
+    @if($puedeCambiarEstado)
+        <div class="cita-status-groups">
+            <div class="cita-status-group" role="group" aria-label="Progreso de la cita">
+                @foreach(['pendiente', 'confirmada', 'realizada'] as $est)
+                    @php $m = $estadoMeta[$est]; $esActual = $cita->estado === $est; @endphp
+                    @if($esActual)
+                        <span class="cita-step-btn is-current" style="--step-solid: {{ $m['var'] }}" aria-current="step">
+                            <i class="bi bi-check2"></i> {{ $m['lbl'] }}
+                        </span>
+                    @else
+                        <form action="{{ route('citas.estado', $cita) }}" method="POST" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="estado" value="{{ $est }}">
+                            <button type="submit" class="cita-step-btn" title="{{ $m['desc'] }}"
+                                    style="--step-border: {{ $m['var'] }}; --step-bg: {{ $m['bg'] }}; --step-text: {{ $m['txt'] }}">
+                                <i class="bi {{ $m['icon'] }}"></i> {{ $m['lbl'] }}
+                            </button>
+                        </form>
+                    @endif
+                @endforeach
+            </div>
 
-    <div class="row g-3">
-        <div class="col-md-6">
-            <h5 style="color:var(--spa-secondary)">Cliente</h5>
-            <p>
-                <strong style="font-size:1.05rem">{{ $cita->cliente?->nombre_completo }}</strong><br>
-                @if($cita->cliente?->telefono)<i class="bi bi-telephone"></i> {{ $cita->cliente->telefono }}<br>@endif
-                @if($cita->cliente?->email)<small class="text-spa-muted"><i class="bi bi-envelope"></i> {{ $cita->cliente->email }}</small>@endif
-            </p>
-            <a href="{{ route('clientes.show', $cita->cliente) }}" class="btn btn-spa-secondary btn-sm"><i class="bi bi-person"></i> Ver ficha completa</a>
-        </div>
+            <div class="cita-status-divider" aria-hidden="true"></div>
 
-        <div class="col-md-6">
-            <h5 style="color:var(--spa-secondary)">Detalles</h5>
-            <div class="table-responsive">
-                <table class="table" style="font-size:.92rem">
-                <tr>
-                    <td>Sucursal</td>
-                    <td>
-                        @if($cita->cabina)
-                            @php
-                                $sucCol = $cita->cabina->color ?: '#7a3d5e';
-                                $h = ltrim($sucCol, '#');
-                                $sucBg = strlen($h) === 6
-                                    ? sprintf('#%02x%02x%02x', (int) round(hexdec(substr($h,0,2))*0.24 + 255*0.76), (int) round(hexdec(substr($h,2,2))*0.24 + 255*0.76), (int) round(hexdec(substr($h,4,2))*0.24 + 255*0.76))
-                                    : '#f3e8ef';
-                            @endphp
-                            <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:{{ $sucBg }};border:2px solid {{ $sucCol }};font-weight:700;font-size:.9rem;color:#1f1024;box-shadow:0 2px 5px rgba(0,0,0,.10)">
-                                <i class="bi bi-building-fill" style="color:{{ $sucCol }}"></i>
-                                {{ $cita->cabina->nombre }}
-                            </span>
-                        @else
-                            <strong>—</strong>
-                        @endif
-                    </td>
-                </tr>
-                @php
-                    $descEstados = [
-                        'pendiente'  => 'Pendiente de confirmación.',
-                        'confirmada' => 'Confirmada por el cliente.',
-                        'realizada'  => 'Servicio atendido y completado.',
-                        'cancelada'  => 'Cita cancelada con anticipación.',
-                        'no_show'    => 'El cliente no se presentó a la cita.',
-                    ];
-                @endphp
-                <tr>
-                    <td>Estado</td>
-                    <td>
-                        <span class="spa-badge {{ $cita->estado_badge }}">{{ $cita->estado_label }}</span>
-                        <div style="font-size:.76rem;color:var(--spa-muted);margin-top:2px">
-                            {{ $descEstados[$cita->estado] ?? '' }}
-                        </div>
-                    </td>
-                </tr>
-                @if($cita->estado === 'realizada' && $cita->profesional)
-                    <tr>
-                        <td>Atendida por</td>
-                        <td>
-                            <span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--spa-success-bg);color:#155d2c;font-weight:700;font-size:.86rem">
-                                <i class="bi bi-person-check-fill"></i>
-                                {{ $cita->profesional->name }}
-                                <span style="font-size:.7rem;font-weight:600;opacity:.8">({{ ucfirst($cita->profesional->rol) }})</span>
-                            </span>
-                        </td>
-                    </tr>
-                @endif
-                <tr><td>Total</td><td><strong>{{ $sim }} {{ number_format($cita->total, 2) }}</strong></td></tr>
-                @php
-                    $bonoMostrado = $cita->bonoConsumo?->bono ?? $cita->bono;
-                @endphp
-                @if($bonoMostrado)
-                    <tr>
-                        <td>Bono</td>
-                        <td>
-                            <a href="{{ route('bonos.show', $bonoMostrado) }}" style="font-weight:600">
-                                <i class="bi bi-gift text-spa-primary"></i> <code>{{ $bonoMostrado->codigo }}</code>
-                            </a>
-                            <div style="font-size:.78rem;color:var(--spa-muted)">
-                                {{ $bonoMostrado->nombre }} · {{ $bonoMostrado->sesiones_restantes }}/{{ $bonoMostrado->sesiones_total }} disp.
-                            </div>
-                            @if($cita->bonoConsumo)
-                                <span class="spa-badge success" style="font-size:.68rem">Sesión descontada</span>
-                            @else
-                                <span class="spa-badge warning" style="font-size:.68rem">Se descontará al realizar</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endif
-                <tr><td>Creada por</td><td><small>{{ $cita->creadaPor?->name ?? '—' }} · {{ $cita->created_at->format('d/m/Y H:i') }}</small></td></tr>
-                </table>
+            <div class="cita-status-group" role="group" aria-label="Incidencias">
+                @foreach(['cancelada', 'no_show'] as $est)
+                    @php $m = $estadoMeta[$est]; $esActual = $cita->estado === $est; $bloqueadoCobro = !$esActual && (bool) $cita->ventaActiva; @endphp
+                    @if($esActual)
+                        <span class="cita-step-btn is-current" style="--step-solid: {{ $m['var'] }}" aria-current="step">
+                            <i class="bi bi-check2"></i> {{ $m['lbl'] }}
+                        </span>
+                    @elseif($bloqueadoCobro)
+                        <span class="cita-step-btn" style="opacity:.45;cursor:not-allowed;background:#f4f2f6;color:var(--spa-muted);border-color:var(--spa-border-soft)"
+                              title="Anula primero el recibo {{ $cita->ventaActiva->numero }} desde Ventas">
+                            <i class="bi bi-lock"></i> {{ $m['lbl'] }}
+                        </span>
+                    @else
+                        <form action="{{ route('citas.estado', $cita) }}" method="POST" class="d-inline">
+                            @csrf
+                            <input type="hidden" name="estado" value="{{ $est }}">
+                            <button type="submit" class="cita-step-btn" title="{{ $m['desc'] }}"
+                                    style="--step-border: {{ $m['var'] }}; --step-bg: {{ $m['bg'] }}; --step-text: {{ $m['txt'] }}">
+                                <i class="bi {{ $m['icon'] }}"></i> {{ $m['lbl'] }}
+                            </button>
+                        </form>
+                    @endif
+                @endforeach
             </div>
         </div>
+    @else
+        <div class="text-spa-muted" style="font-size:.86rem">
+            <i class="bi bi-lock"></i> Vista de solo lectura según tu rol.
+        </div>
+    @endif
+</section>
 
-        <div class="col-12">
-            <h5 style="color:var(--spa-secondary)">Servicios</h5>
-            <div class="table-responsive">
-                <table class="spa-table">
-                    <thead><tr><th>Servicio</th><th>Duración</th><th>Precio</th></tr></thead>
-                    <tbody>
+{{-- Cuerpo en 2 columnas --}}
+<div class="row g-3">
+    {{-- Columna principal: Servicios, Notas e Historial --}}
+    <div class="col-12 col-lg-7">
+        <div class="spa-card">
+            <h5 class="cita-section-title">
+                <i class="bi bi-flower2"></i> Servicios
+                <span class="cita-count-chip ms-auto">{{ $cita->servicios->count() }}</span>
+            </h5>
+            @if($cita->servicios->isEmpty())
+                <p class="text-spa-muted mb-0">Sin servicios registrados.</p>
+            @else
+                <div>
                     @foreach($cita->servicios as $s)
-                        <tr><td>{{ $s->descripcion }}</td><td>{{ $s->duracion_min }} min</td><td>{{ $sim }} {{ number_format($s->precio, 2) }}</td></tr>
+                        <div class="cita-service-item">
+                            <div>
+                                <div class="cita-service-name">{{ $s->descripcion }}</div>
+                                <div class="cita-service-dur"><i class="bi bi-clock"></i> {{ $s->duracion_min }} min</div>
+                            </div>
+                            <div class="cita-service-price">{{ $sim }} {{ number_format($s->precio, 2) }}</div>
+                        </div>
                     @endforeach
-                    </tbody>
-                </table>
-            </div>
+                </div>
+                <div class="cita-service-summary">
+                    <span class="sum-meta">
+                        <i class="bi bi-hourglass-bottom"></i> Duración total: {{ $duracionTotal }} min
+                    </span>
+                    <span class="sum-total">Total: {{ $sim }} {{ number_format($cita->total, 2) }}</span>
+                </div>
+            @endif
         </div>
-
-        @if($cita->reprogramaciones->isNotEmpty())
-        <div class="col-12">
-            <h5 style="color:var(--spa-secondary)"><i class="bi bi-clock-history"></i> Historial de reprogramaciones</h5>
-            <div class="table-responsive">
-                <table class="spa-table">
-                    <thead>
-                        <tr>
-                            <th>Registrado</th>
-                            <th>Horario anterior</th>
-                            <th>Nuevo horario</th>
-                            <th>Motivo</th>
-                            <th>Por</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    @foreach($cita->reprogramaciones as $rep)
-                        <tr>
-                            <td><small>{{ $rep->created_at->format('d/m/Y H:i') }}</small></td>
-                            <td>
-                                <span style="text-decoration:line-through;color:var(--spa-muted)">
-                                    {{ $rep->fecha_anterior->format('d/m/Y') }}
-                                    {{ substr((string) $rep->hora_inicio_anterior, 0, 5) }}–{{ substr((string) $rep->hora_fin_anterior, 0, 5) }}
-                                </span>
-                                @if($rep->cabinaAnterior && (int) $rep->cabina_anterior_id !== (int) $rep->cabina_nueva_id)
-                                    <div style="font-size:.74rem;color:var(--spa-muted)">Suc.: {{ $rep->cabinaAnterior->nombre }}</div>
-                                @endif
-                            </td>
-                            <td>
-                                <strong>
-                                    {{ $rep->fecha_nueva->format('d/m/Y') }}
-                                    {{ substr((string) $rep->hora_inicio_nueva, 0, 5) }}–{{ substr((string) $rep->hora_fin_nueva, 0, 5) }}
-                                </strong>
-                                @if($rep->cabinaNueva && (int) $rep->cabina_anterior_id !== (int) $rep->cabina_nueva_id)
-                                    <div style="font-size:.74rem;color:var(--spa-primary-dark)">Suc.: {{ $rep->cabinaNueva->nombre }}</div>
-                                @endif
-                            </td>
-                            <td><small>{{ $rep->motivo ?? '—' }}</small></td>
-                            <td><small>{{ $rep->user?->name ?? '—' }}</small></td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        @endif
 
         @if($cita->notas)
-        <div class="col-12">
-            <div class="alert alert-info"><i class="bi bi-journal-text"></i><div><strong>Notas</strong><br>{{ $cita->notas }}</div></div>
-        </div>
+            <div class="spa-card">
+                <h5 class="cita-section-title"><i class="bi bi-journal-text"></i> Notas</h5>
+                <div class="cita-notes-box">{{ $cita->notas }}</div>
+            </div>
         @endif
-    </div>
 
-    @if($puedeCambiarEstado || $puedeAgendar)
-    <hr style="border-color:var(--spa-border-soft)">
+        {{-- Productos de uso interno consumidos en esta cita --}}
+        <div class="spa-card" id="productos-uso-interno">
+            <h5 class="cita-section-title">
+                <i class="bi bi-droplet-half"></i> Productos usados (uso interno)
+                <span class="cita-count-chip ms-auto">{{ $cita->productosUsados->count() }}</span>
+            </h5>
 
-    {{-- Cambio rápido de estado --}}
-    <div class="d-flex gap-2 flex-wrap align-items-center">
-        @if($puedeCambiarEstado)
-        <span style="font-weight:700;color:var(--spa-secondary);font-size:.86rem"><i class="bi bi-arrow-repeat"></i> Cambiar estado:</span>
-        @foreach([
-            'pendiente'  => ['col' => 'warning', 'icon' => 'bi-hourglass-split',   'lbl' => 'Pendiente',  'desc' => 'Ámbar · Pendiente de confirmación'],
-            'confirmada' => ['col' => 'info',    'icon' => 'bi-check-circle',      'lbl' => 'Confirmada', 'desc' => 'Azul · Confirmada por el cliente'],
-            'realizada'  => ['col' => 'success', 'icon' => 'bi-patch-check-fill',  'lbl' => 'Realizada',  'desc' => 'Verde · Atendida y completada'],
-            'cancelada'  => ['col' => 'danger',  'icon' => 'bi-x-circle',          'lbl' => 'Cancelada',  'desc' => 'Rojo · Cancelada con anticipación'],
-            'no_show'    => ['col' => 'noshow',  'icon' => 'bi-person-x-fill',     'lbl' => 'No asistió', 'desc' => 'Morado · El cliente no se presentó'],
-        ] as $est => $meta)
-            @if($cita->estado !== $est)
-                <form action="{{ route('citas.estado', $cita) }}" method="POST" class="d-inline">
-                    @csrf <input type="hidden" name="estado" value="{{ $est }}">
-                    <button class="btn btn-sm btn-estado" title="{{ $meta['desc'] }}" style="background:var(--spa-{{ $meta['col'] }})">
-                        <i class="bi {{ $meta['icon'] }}"></i> {{ $meta['lbl'] }}
-                    </button>
-                </form>
+            @if($cita->productosUsados->isEmpty())
+                <p class="text-spa-muted mb-3" style="font-size:.86rem">Aún no se registraron productos de uso interno en esta atención.</p>
+            @else
+                <div class="table-responsive table-cards-wrap mb-3">
+                    <table class="spa-table table-cards-mobile">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Cant.</th>
+                                <th>Sucursal</th>
+                                <th>Nota</th>
+                                @if($puedeCambiarEstado)<th class="text-end"></th>@endif
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach($cita->productosUsados as $cp)
+                            <tr>
+                                <td class="tc-head">
+                                    <strong>{{ $cp->producto?->nombre ?? 'Producto eliminado' }}</strong>
+                                    <br><small class="text-spa-muted">{{ $cp->created_at->format('d/m H:i') }} · {{ $cp->user?->name ?? '—' }}</small>
+                                </td>
+                                <td data-label="Cant."><strong>{{ $cp->cantidad }}</strong> {{ $cp->producto?->unidad ?? 'u' }}</td>
+                                <td data-label="Sucursal"><small>{{ $cp->cabina?->nombre ?? '—' }}</small></td>
+                                <td data-label="Nota"><small>{{ $cp->nota ?? '—' }}</small></td>
+                                @if($puedeCambiarEstado)
+                                    <td class="text-end tc-actions">
+                                        <form action="{{ route('citas.productos.destroy', [$cita, $cp]) }}" method="POST" class="d-inline"
+                                              onsubmit="return confirm('¿Quitar este producto y devolver las unidades al stock?')">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm" style="background:rgba(214,54,56,.12);color:var(--spa-danger)" title="Quitar y devolver stock">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
             @endif
-        @endforeach
+
+            @if($puedeCambiarEstado)
+                @if($productosInternos->isEmpty())
+                    <div class="alert alert-light border mb-0" style="font-size:.84rem">
+                        <i class="bi bi-info-circle text-spa-primary"></i>
+                        <div>
+                            No hay productos activos marcados como <strong>Uso interno</strong>.
+                            @if($user?->esAdmin())
+                                <a href="{{ route('productos.index') }}" class="fw-bold">Activar en Productos &amp; Stock</a>
+                            @else
+                                Solicita al administrador habilitar «Uso interno» en los productos.
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    <form action="{{ route('citas.productos.store', $cita) }}" method="POST" class="row g-2 align-items-end pt-2" style="border-top:1px dashed var(--spa-border-soft)">
+                        @csrf
+                        <div class="col-12 col-md-5">
+                            <label class="form-label mb-1" style="font-size:.76rem;color:var(--spa-muted)">Producto (uso interno) *</label>
+                            <select name="producto_id" id="cpProductoId" class="form-select form-select-sm" required onchange="actualizarStockUsoInterno()">
+                                <option value="">— Seleccionar —</option>
+                                @foreach($productosInternos as $pi)
+                                    @php
+                                        $piStocks = [];
+                                        foreach ($cabinas as $cab) {
+                                            $piStocks[(string) $cab->id] = (int) ($pi->stocks->firstWhere('cabina_id', $cab->id)?->stock_actual ?? 0);
+                                        }
+                                    @endphp
+                                    <option value="{{ $pi->id }}" data-unidad="{{ $pi->unidad }}" data-stocks='@json($piStocks)'>
+                                        {{ $pi->nombre }} (total: {{ $pi->stock_actual }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @if($cabinas->isNotEmpty())
+                        <div class="col-7 col-md-3">
+                            <label class="form-label mb-1" style="font-size:.76rem;color:var(--spa-muted)">Sucursal *</label>
+                            <select name="cabina_id" id="cpCabinaId" class="form-select form-select-sm" required onchange="actualizarStockUsoInterno()">
+                                @foreach($cabinas as $cab)
+                                    <option value="{{ $cab->id }}" {{ (int) $cita->cabina_id === (int) $cab->id ? 'selected' : '' }}>{{ $cab->nombre }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @endif
+                        <div class="col-5 col-md-2">
+                            <label class="form-label mb-1" style="font-size:.76rem;color:var(--spa-muted)">Cant. *</label>
+                            <input type="number" name="cantidad" id="cpCantidad" class="form-control form-control-sm" min="1" value="1" required>
+                        </div>
+                        <div class="col-12 col-md-2">
+                            <button type="submit" id="cpBtnAdd" class="btn btn-spa-primary btn-sm w-100"><i class="bi bi-plus-lg"></i> Usar</button>
+                        </div>
+                        <div class="col-12">
+                            <input type="text" name="nota" class="form-control form-control-sm" maxlength="255" placeholder="Nota opcional (ej. aplicado en zona facial...)">
+                            <small id="cpStockInfo" class="text-spa-muted d-block mt-1" style="font-size:.74rem"></small>
+                        </div>
+                    </form>
+                @endif
+            @endif
+        </div>
+
+        {{-- Acceso rápido al historial clínico vinculado a esta cita --}}
+        @if($cita->cliente)
+            <div class="spa-card">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                    <h5 class="cita-section-title mb-0"><i class="bi bi-clipboard2-pulse"></i> Historial clínico</h5>
+                    @if($puedeCambiarEstado)
+                        <a href="{{ route('clientes.show', ['cliente' => $cita->cliente, 'cita_id' => $cita->id]) }}#historial-clinico" class="btn btn-sm btn-spa-secondary">
+                            <i class="bi bi-plus-lg"></i> Registrar / planificar
+                        </a>
+                    @endif
+                </div>
+                @if($cita->historiales->isEmpty())
+                    <p class="text-spa-muted mb-0" style="font-size:.85rem">Aún no hay registro clínico vinculado a esta cita.</p>
+                @else
+                    @foreach($cita->historiales as $h)
+                        <div class="p-2 rounded border mb-2" style="background:var(--spa-surface-tint);font-size:.85rem">
+                            <div class="d-flex justify-content-between gap-2 flex-wrap">
+                                <strong>{{ $h->fecha->format('d/m/Y') }}@if($h->motivo_consulta) · {{ $h->motivo_consulta }}@endif</strong>
+                                <small class="text-spa-muted">{{ $h->user?->name ?? '—' }}</small>
+                            </div>
+                            @if($h->diagnostico_observaciones)
+                                <div class="mt-1"><strong>Obs.:</strong> {{ $h->diagnostico_observaciones }}</div>
+                            @endif
+                            @if($h->proximo_encuentro_fecha || $h->proximo_encuentro_plan)
+                                <div class="mt-1 text-spa-primary-dark">
+                                    <i class="bi bi-calendar-heart"></i>
+                                    <strong>Próximo encuentro:</strong>
+                                    {{ $h->proximo_encuentro_fecha?->format('d/m/Y') ?? 'Por definir' }}
+                                    @if($h->proximo_encuentro_plan) — {{ $h->proximo_encuentro_plan }}@endif
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                @endif
+            </div>
         @endif
-        @if(auth()->user()?->esAdmin())
-        <form action="{{ route('citas.destroy', $cita) }}" method="POST" class="ms-auto" onsubmit="return confirm('¿Eliminar esta cita?{{ $cita->bonoConsumo ? ' Se devolverá la sesión al bono vinculado.' : '' }}')">
-            @csrf @method('DELETE')
-            <button class="btn btn-sm btn-estado" style="background:var(--spa-danger)"><i class="bi bi-trash"></i> Eliminar</button>
-        </form>
+
+        @if($cita->reprogramaciones->isNotEmpty())
+            <div class="spa-card">
+                <h5 class="cita-section-title">
+                    <i class="bi bi-clock-history"></i> Historial de reprogramaciones
+                    <span class="cita-count-chip ms-auto">{{ $cita->reprogramaciones->count() }}</span>
+                </h5>
+                <div class="table-responsive table-cards-wrap">
+                    <table class="spa-table table-cards-mobile">
+                        <thead>
+                            <tr>
+                                <th>Registrado</th>
+                                <th>Horario anterior</th>
+                                <th>Nuevo horario</th>
+                                <th>Motivo</th>
+                                <th>Por</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach($cita->reprogramaciones as $rep)
+                            <tr>
+                                <td class="tc-head"><small>{{ $rep->created_at->format('d/m/Y H:i') }}</small></td>
+                                <td data-label="Anterior">
+                                    <div class="tc-stack">
+                                        <span style="text-decoration:line-through;color:var(--spa-muted)">
+                                            {{ $rep->fecha_anterior->format('d/m/Y') }}
+                                            {{ substr((string) $rep->hora_inicio_anterior, 0, 5) }}–{{ substr((string) $rep->hora_fin_anterior, 0, 5) }}
+                                        </span>
+                                        @if($rep->cabinaAnterior && (int) $rep->cabina_anterior_id !== (int) $rep->cabina_nueva_id)
+                                            <div style="font-size:.74rem;color:var(--spa-muted)">Suc.: {{ $rep->cabinaAnterior->nombre }}</div>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td data-label="Nuevo">
+                                    <div class="tc-stack">
+                                        <strong>
+                                            {{ $rep->fecha_nueva->format('d/m/Y') }}
+                                            {{ substr((string) $rep->hora_inicio_nueva, 0, 5) }}–{{ substr((string) $rep->hora_fin_nueva, 0, 5) }}
+                                        </strong>
+                                        @if($rep->cabinaNueva && (int) $rep->cabina_anterior_id !== (int) $rep->cabina_nueva_id)
+                                            <div style="font-size:.74rem;color:var(--spa-primary-dark)">Suc.: {{ $rep->cabinaNueva->nombre }}</div>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td data-label="Motivo"><small>{{ $rep->motivo ?? '—' }}</small></td>
+                                <td data-label="Por"><small>{{ $rep->user?->name ?? '—' }}</small></td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         @endif
     </div>
-    @else
-    <hr style="border-color:var(--spa-border-soft)">
-    <div class="text-spa-muted" style="font-size:.85rem">
-        <i class="bi bi-lock"></i>
-        Vista de solo lectura según tu rol.
+
+    {{-- Columna lateral: Cliente e Información adicional --}}
+    <div class="col-12 col-lg-5">
+        <div class="spa-card">
+            <h5 class="cita-section-title"><i class="bi bi-person-heart"></i> Cliente</h5>
+            @if($cita->cliente)
+                <div class="cita-client-row">
+                    <div class="cita-client-avatar">
+                        {{ strtoupper(mb_substr($cita->cliente->nombre ?? 'C', 0, 1)) }}
+                    </div>
+                    <div style="min-width:0">
+                        <div class="cita-client-name">{{ $cita->cliente->nombre_completo }}</div>
+                        @if($cita->cliente->documento)
+                            <small class="text-spa-muted">{{ $cita->cliente->documento }}</small>
+                        @endif
+                    </div>
+                </div>
+                <div class="cita-contact-list">
+                    @if($cita->cliente->telefono)
+                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $cita->cliente->telefono) }}" class="cita-contact-item">
+                            <i class="bi bi-telephone-fill"></i>
+                            <span>{{ $cita->cliente->telefono }}</span>
+                        </a>
+                    @endif
+                    @if($cita->cliente->email)
+                        <a href="mailto:{{ $cita->cliente->email }}" class="cita-contact-item">
+                            <i class="bi bi-envelope-fill"></i>
+                            <span>{{ $cita->cliente->email }}</span>
+                        </a>
+                    @endif
+                    @if(!$cita->cliente->telefono && !$cita->cliente->email)
+                        <span class="text-spa-muted" style="font-size:.82rem">Sin teléfono ni correo registrados.</span>
+                    @endif
+                </div>
+                <a href="{{ route('clientes.show', $cita->cliente) }}" class="btn btn-spa-secondary btn-sm w-100">
+                    <i class="bi bi-person-vcard"></i> Ver ficha del cliente
+                </a>
+            @else
+                <p class="text-spa-muted mb-0">Sin cliente asignado.</p>
+            @endif
+        </div>
+
+        <div class="spa-card">
+            <h5 class="cita-section-title"><i class="bi bi-info-circle"></i> Información</h5>
+
+            <div class="cita-info-row">
+                <span class="cita-info-lbl"><i class="bi bi-building"></i> Sucursal</span>
+                <span class="cita-info-val">
+                    @if($cita->cabina)
+                        <span class="badge-sucursal" style="--suc-color: {{ $sucCol }}; --suc-bg: {{ $sucBg }}">
+                            <i class="bi bi-building-fill" style="color:{{ $sucCol }}"></i>
+                            {{ $cita->cabina->nombre }}
+                        </span>
+                    @else
+                        <span class="text-spa-muted">Sin asignar</span>
+                    @endif
+                </span>
+            </div>
+
+            @if($cita->estado === 'realizada' && $cita->profesional)
+                <div class="cita-info-row">
+                    <span class="cita-info-lbl"><i class="bi bi-person-check"></i> Atendida por</span>
+                    <span class="cita-info-val">
+                        <span style="display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;background:var(--spa-success-bg);color:#155d2c;font-weight:700;font-size:.82rem">
+                            <i class="bi bi-person-check-fill"></i>
+                            {{ $cita->profesional->name }}
+                        </span>
+                    </span>
+                </div>
+            @endif
+
+            <div class="cita-info-row">
+                <span class="cita-info-lbl"><i class="bi bi-receipt"></i> Pago</span>
+                <span class="cita-info-val">
+                    @if($cita->ventaActiva)
+                        <a href="{{ route('ventas.show', $cita->ventaActiva) }}" class="fw-bold">
+                            {{ $cita->ventaActiva->numero }}
+                        </a>
+                        <div style="font-size:.74rem;color:var(--spa-muted)">
+                            {{ $cita->ventaActiva->metodo_label }}@if($cita->ventaActiva->metodo_otro_detalle) ({{ $cita->ventaActiva->metodo_otro_detalle }})@endif
+                        </div>
+                    @else
+                        <span class="text-spa-muted">Pendiente de cobro</span>
+                    @endif
+                </span>
+            </div>
+
+            <div class="cita-info-row">
+                <span class="cita-info-lbl"><i class="bi bi-person-plus"></i> Registrada</span>
+                <span class="cita-info-val">
+                    <div class="fw-semibold">{{ $cita->creadaPor?->name ?? '—' }}</div>
+                    <small class="text-spa-muted">{{ $cita->created_at->format('d/m/Y H:i') }}</small>
+                </span>
+            </div>
+        </div>
     </div>
-    @endif
 </div>
+
+@if($user?->esAdmin())
+    <div class="cita-danger-zone">
+        <div>
+            <strong style="font-size:.86rem;color:var(--spa-danger)"><i class="bi bi-exclamation-triangle"></i> Zona de administración</strong><br>
+            @if($cita->ventaActiva)
+                <small>Para eliminar esta cita primero debes anular la venta <strong>{{ $cita->ventaActiva->numero }}</strong> desde Ventas.</small>
+            @else
+                <small>Eliminar esta cita la quitará de la agenda.</small>
+            @endif
+        </div>
+        @if($cita->ventaActiva)
+            <a href="{{ route('ventas.show', $cita->ventaActiva) }}" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-receipt"></i> Ver venta
+            </a>
+        @else
+            <form action="{{ route('citas.destroy', $cita) }}" method="POST" onsubmit="return confirm('¿Eliminar esta cita?')">
+                @csrf @method('DELETE')
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-trash"></i> Eliminar cita
+                </button>
+            </form>
+        @endif
+    </div>
+@endif
 
 @if($puedeAgendar && !in_array($cita->estado, ['cancelada', 'no_show', 'realizada'], true))
 <div class="modal fade" id="modalReprogramar" tabindex="-1" aria-labelledby="modalReprogramarLabel" aria-hidden="true">
@@ -372,3 +1015,49 @@
 </script>
 @endpush
 @endif
+
+@push('scripts')
+<script>
+function actualizarStockUsoInterno() {
+    const selP = document.getElementById('cpProductoId');
+    const selC = document.getElementById('cpCabinaId');
+    const inp = document.getElementById('cpCantidad');
+    const info = document.getElementById('cpStockInfo');
+    const btn = document.getElementById('cpBtnAdd');
+    if (!selP || !inp || !info || !btn) return;
+
+    const opt = selP.options[selP.selectedIndex];
+    if (!opt || !opt.value) {
+        info.textContent = '';
+        btn.disabled = false;
+        inp.removeAttribute('max');
+        return;
+    }
+
+    let stocks = {};
+    try { stocks = JSON.parse(opt.dataset.stocks || '{}'); } catch (e) { stocks = {}; }
+    const cabId = selC ? String(selC.value) : '';
+    const unidad = opt.dataset.unidad || 'u';
+    const disp = (cabId && Object.prototype.hasOwnProperty.call(stocks, cabId))
+        ? (parseInt(stocks[cabId], 10) || 0)
+        : 0;
+
+    if (selC) {
+        if (disp <= 0) {
+            info.innerHTML = '<span class="text-danger fw-semibold"><i class="bi bi-exclamation-circle"></i> Sin stock disponible en esta sucursal.</span>';
+            inp.max = 1;
+            btn.disabled = true;
+        } else {
+            info.textContent = 'Disponible en esta sucursal: ' + disp + ' ' + unidad;
+            inp.max = disp;
+            if (parseInt(inp.value || '1', 10) > disp) inp.value = disp;
+            btn.disabled = false;
+        }
+    } else {
+        info.textContent = '';
+        btn.disabled = false;
+    }
+}
+document.addEventListener('DOMContentLoaded', actualizarStockUsoInterno);
+</script>
+@endpush

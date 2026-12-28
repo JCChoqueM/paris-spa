@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Cita extends Model
 {
     protected $fillable = [
-        'cliente_id', 'profesional_id', 'cabina_id', 'bono_id', 'fecha',
+        'cliente_id', 'profesional_id', 'cabina_id', 'fecha',
         'hora_inicio', 'hora_fin', 'estado', 'total', 'notas', 'creado_por',
     ];
 
@@ -31,19 +31,19 @@ class Cita extends Model
         return $this->belongsTo(Cabina::class);
     }
 
-    public function bono()
-    {
-        return $this->belongsTo(Bono::class);
-    }
-
-    public function bonoConsumo()
-    {
-        return $this->hasOne(BonoConsumo::class);
-    }
-
     public function servicios()
     {
         return $this->hasMany(CitaServicio::class);
+    }
+
+    public function productosUsados()
+    {
+        return $this->hasMany(CitaProducto::class)->orderByDesc('id');
+    }
+
+    public function historiales()
+    {
+        return $this->hasMany(ClienteHistorial::class)->orderByDesc('fecha')->orderByDesc('id');
     }
 
     public function creadaPor()
@@ -63,7 +63,9 @@ class Cita extends Model
 
     public function ventaActiva()
     {
-        return $this->hasOne(Venta::class)->where('estado', '!=', 'anulada')->latestOfMany();
+        return $this->hasOne(Venta::class)
+            ->where('ventas.estado', '!=', 'anulada')
+            ->orderByDesc('ventas.id');
     }
 
     public function getEstadoBadgeAttribute(): string

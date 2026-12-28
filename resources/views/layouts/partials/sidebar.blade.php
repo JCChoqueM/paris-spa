@@ -36,9 +36,6 @@
     <a href="{{ route('clientes.index') }}" class="nav-link {{ str_starts_with($rutaActual, 'clientes') ? 'active' : '' }}">
         <i class="bi bi-people"></i> Clientes
     </a>
-    <a href="{{ route('bonos.index') }}" class="nav-link {{ str_starts_with($rutaActual, 'bonos') ? 'active' : '' }}">
-        <i class="bi bi-gift"></i> Bonos
-    </a>
     <a href="{{ route('tratamientos.index') }}" class="nav-link {{ str_starts_with($rutaActual, 'tratamientos') || str_starts_with($rutaActual, 'categorias-tratamientos') ? 'active' : '' }}">
         <i class="bi bi-heart-pulse"></i> Tratamientos
     </a>

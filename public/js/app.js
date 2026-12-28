@@ -118,38 +118,44 @@
                 donetext: 'Aceptar',
                 twelvehour: false,
                 vibrate: true,
-                disabledhours: disabledHours,
-                afterShow: function () {
-                    const inst = $wrapper.data('clockpicker');
-                    if (!inst || !inst.hoursView) return;
-                    instalarSyncTickActivo(inst);
-                    if (tieneRango && (inst.hours < minH || inst.hours > maxH)) {
-                        inst.hours = minH;
-                        if (inst.spanHours) {
-                            inst.spanHours.html((minH < 10 ? '0' : '') + minH);
-                        }
-                        if (typeof inst.resetClock === 'function') {
-                            inst.resetClock(false);
-                        }
+                disabledhours: disabledHours
+            });
+
+            // Usar eventos jQuery en lugar de opciones función: Fabrik/clockpicker v0.2.1
+            // invoca getTime() -> parseInputValue() antes de cada callback de opción,
+            // lo que sobrescribe this.hours/this.minutes con el valor antiguo del <input>.
+            $wrapper.on('clockpicker.afterShow', function () {
+                const inst = $wrapper.data('clockpicker');
+                if (!inst || !inst.hoursView) return;
+                instalarSyncTickActivo(inst);
+                if (tieneRango && (inst.hours < minH || inst.hours > maxH)) {
+                    inst.hours = minH;
+                    if (inst.spanHours) {
+                        inst.spanHours.html((minH < 10 ? '0' : '') + minH);
                     }
-                    inst.hoursView.find('.clockpicker-tick').each(function () {
-                        const $tick = window.jQuery(this);
-                        const h = parseInt($tick.text(), 10);
-                        const fuera = tieneRango && (Number.isNaN(h) || h < minH || h > maxH);
-                        $tick.toggleClass('disabled', fuera).toggleClass('spa-tick-disabled', fuera);
-                    });
-                    marcarTickActivo(inst, 'hours');
-                },
-                afterHourSelect: function () {
-                    const inst = $wrapper.data('clockpicker');
-                    if (!inst) return;
-                    marcarTickActivo(inst, 'minutes');
-                },
-                afterDone: function () {
-                    this.find('input').each(function () {
-                        this.dispatchEvent(new Event('change', { bubbles: true }));
-                    });
+                    if (typeof inst.resetClock === 'function') {
+                        inst.resetClock(false);
+                    }
                 }
+                inst.hoursView.find('.clockpicker-tick').each(function () {
+                    const $tick = window.jQuery(this);
+                    const h = parseInt($tick.text(), 10);
+                    const fuera = tieneRango && (Number.isNaN(h) || h < minH || h > maxH);
+                    $tick.toggleClass('disabled', fuera).toggleClass('spa-tick-disabled', fuera);
+                });
+                marcarTickActivo(inst, 'hours');
+            });
+
+            $wrapper.on('clockpicker.afterHourSelect', function () {
+                const inst = $wrapper.data('clockpicker');
+                if (!inst) return;
+                marcarTickActivo(inst, 'minutes');
+            });
+
+            $wrapper.on('clockpicker.afterDone', function () {
+                $wrapper.find('input').each(function () {
+                    this.dispatchEvent(new Event('change', { bubbles: true }));
+                });
             });
         });
     }
@@ -236,6 +242,7 @@
                     hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             });
+            wrapper._spaDp = dp;
 
             // Si el usuario vuelve a hacer clic en la fecha ya seleccionada, mantenerla y cerrar
             if (dp.$datepicker) {

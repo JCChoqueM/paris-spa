@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Bono;
 use App\Models\Cabina;
 use App\Models\Cita;
 use App\Models\CitaServicio;
 use App\Models\Cliente;
+use App\Models\ConfiguracionEmpresa;
 use App\Models\Producto;
 use App\Models\User;
 use App\Models\Venta;
@@ -85,47 +85,10 @@ class DashboardController extends Controller
             $clientesPorCabina[$key] = ($clientesPorCabina[$key] ?? 0) + 1;
         }
 
-        $bonosActivosIds = Bono::where('estado', 'activo')->pluck('id');
-        $cabinaPorBono = [];
-        if ($bonosActivosIds->isNotEmpty()) {
-            $citasBono = Cita::whereIn('bono_id', $bonosActivosIds)
-                ->whereNotNull('cabina_id')
-                ->orderByDesc('fecha')
-                ->orderByDesc('id')
-                ->get(['bono_id', 'cabina_id']);
-            foreach ($citasBono as $c) {
-                if (! isset($cabinaPorBono[$c->bono_id])) {
-                    $cabinaPorBono[$c->bono_id] = $c->cabina_id;
-                }
-            }
-
-            $restantes = $bonosActivosIds->diff(array_keys($cabinaPorBono));
-            if ($restantes->isNotEmpty()) {
-                $consumos = DB::table('bono_consumos')
-                    ->join('citas', 'citas.id', '=', 'bono_consumos.cita_id')
-                    ->whereIn('bono_consumos.bono_id', $restantes)
-                    ->whereNotNull('citas.cabina_id')
-                    ->orderByDesc('bono_consumos.fecha')
-                    ->orderByDesc('bono_consumos.id')
-                    ->get(['bono_consumos.bono_id', 'citas.cabina_id']);
-                foreach ($consumos as $con) {
-                    if (! isset($cabinaPorBono[$con->bono_id])) {
-                        $cabinaPorBono[$con->bono_id] = $con->cabina_id;
-                    }
-                }
-            }
-        }
-        $bonosPorCabina = [];
-        foreach ($bonosActivosIds as $bid) {
-            $key = $cabinaPorBono[$bid] ?? '';
-            $bonosPorCabina[$key] = ($bonosPorCabina[$key] ?? 0) + 1;
-        }
-
         $desgloseSucursales = [
             'citas_hoy'       => $this->armarDesgloseSucursales($sucursalesActivas, $citasPorCabina),
             'ventas_hoy'      => $puedeVender ? $this->armarDesgloseSucursales($sucursalesActivas, $ventasConteos, $ventasMontos) : [],
             'clientes_nuevos' => $this->armarDesgloseSucursales($sucursalesActivas, $clientesPorCabina),
-            'bonos_activos'   => $this->armarDesgloseSucursales($sucursalesActivas, $bonosPorCabina),
         ];
 
         $stats = [
@@ -134,12 +97,9 @@ class DashboardController extends Controller
                                     ? (float) Venta::whereDate('fecha', $hoy)->where('estado', 'pagada')->sum('total')
                                     : 0.0,
             'clientes_nuevos' => $clientesNuevosIds->count(),
-            'bonos_activos'   => $bonosActivosIds->count(),
             'profesionales'   => User::where('rol', 'profesional')->where('activo', true)->count(),
             'usuarios_total'  => User::where('activo', true)->count(),
-            'productos_bajo'  => $esAdmin
-                                    ? Producto::whereColumn('stock_actual', '<=', 'stock_minimo')->where('activo', true)->count()
-                                    : 0,
+            'productos_bajo'  => Producto::whereColumn('stock_actual', '<=', 'stock_minimo')->where('activo', true)->count(),
             'ventas_mes'      => $esAdmin
                                     ? (float) Venta::where('estado', 'pagada')
                                         ->whereMonth('fecha', now()->month)
@@ -196,13 +156,21 @@ class DashboardController extends Controller
         ];
 
         $donutData = [];
+        $totalDonut = 0;
         foreach ($estadosLabel as $key => $label) {
+            $totalDonut += (int) ($citasPorEstado[$key] ?? 0);
+        }
+        foreach ($estadosLabel as $key => $label) {
+            $val = (int) ($citasPorEstado[$key] ?? 0);
             $donutData[] = [
-                'label' => $label,
-                'value' => (int) ($citasPorEstado[$key] ?? 0),
-                'color' => $estadosColor[$key],
+                'key'        => $key,
+                'label'      => $label,
+                'value'      => $val,
+                'porcentaje' => $totalDonut > 0 ? round(($val / $totalDonut) * 100, 1) : 0.0,
+                'color'      => $estadosColor[$key],
             ];
         }
+        usort($donutData, fn (array $a, array $b) => ($b['value'] <=> $a['value']) ?: strcmp($a['label'], $b['label']));
 
         /* ============== GRÁFICO 3: Top servicios (últimos 30 días) ============== */
         $topServicios = CitaServicio::selectRaw('cita_servicios.descripcion, COUNT(*) as total, SUM(cita_servicios.precio) as ingresos')
@@ -217,20 +185,80 @@ class DashboardController extends Controller
 
         /* ============== GRÁFICO 4: Métodos de pago (desglosando venta_pagos) ============== */
         $ventasPorMetodo = collect();
+        $ventasMixtasCount = 0;
+        $totalMetodosPago = 0.0;
+        $configEmpresa = ConfiguracionEmpresa::obtener();
+        $metodosActivosKeys = $configEmpresa->metodosPagoActivos();
+        $permiteMixto = $configEmpresa->permitePagoMixto();
         if ($puedeVender) {
-            $ventasPorMetodo = DB::table('venta_pagos')
+            $filtroPeriodo = fn ($q) => $esAdmin
+                ? $q->whereMonth('ventas.fecha', now()->month)->whereYear('ventas.fecha', now()->year)
+                : $q->whereDate('ventas.fecha', $hoy);
+
+            $rawMetodos = DB::table('venta_pagos')
                 ->join('ventas', 'ventas.id', '=', 'venta_pagos.venta_id')
                 ->selectRaw('venta_pagos.metodo as metodo_pago, SUM(venta_pagos.monto) as total, COUNT(DISTINCT venta_pagos.venta_id) as cantidad')
                 ->where('ventas.estado', 'pagada')
-                ->when(
-                    $esAdmin,
-                    fn ($q) => $q->whereMonth('ventas.fecha', now()->month)->whereYear('ventas.fecha', now()->year),
-                    fn ($q) => $q->whereDate('ventas.fecha', $hoy)
-                )
+                ->tap($filtroPeriodo)
                 ->groupBy('venta_pagos.metodo')
-                ->orderByDesc('total')
-                ->get();
+                ->get()
+                ->keyBy('metodo_pago');
+
+            $ventasMixtasCount = (int) DB::table('ventas')
+                ->where('ventas.estado', 'pagada')
+                ->where('ventas.metodo_pago', 'mixto')
+                ->tap($filtroPeriodo)
+                ->count();
+
+            $catalogo = ConfiguracionEmpresa::METODOS_PAGO_CATALOGO;
+            $filas = [];
+            // Siempre incluir los métodos configurados como activos
+            foreach ($metodosActivosKeys as $key) {
+                $meta = $catalogo[$key] ?? ['label' => ucfirst($key), 'color' => '#888888'];
+                $r = $rawMetodos->get($key);
+                $total = (float) ($r->total ?? 0);
+                $totalMetodosPago += $total;
+                $filas[] = [
+                    'metodo_pago' => $key,
+                    'label'       => $meta['label'],
+                    'color'       => $meta['color'],
+                    'inactivo'    => false,
+                    'total'       => $total,
+                    'cantidad'    => (int) ($r->cantidad ?? 0),
+                ];
+            }
+            // Incluir métodos desactivados solo si aún tienen monto histórico > 0 en el periodo
+            foreach ($catalogo as $key => $meta) {
+                if (in_array($key, $metodosActivosKeys, true)) {
+                    continue;
+                }
+                $r = $rawMetodos->get($key);
+                $total = (float) ($r->total ?? 0);
+                if ($total <= 0) {
+                    continue;
+                }
+                $totalMetodosPago += $total;
+                $filas[] = [
+                    'metodo_pago' => $key,
+                    'label'       => $meta['label'] . ' (inactivo)',
+                    'color'       => '#9b8f99',
+                    'inactivo'    => true,
+                    'total'       => $total,
+                    'cantidad'    => (int) ($r->cantidad ?? 0),
+                ];
+            }
+
+            // Ordenar siempre de mayor a menor monto/porcentaje
+            usort($filas, fn (array $a, array $b) => ($b['total'] <=> $a['total']) ?: strcmp($a['label'], $b['label']));
+
+            $ventasPorMetodo = collect($filas)->map(function (array $f) use ($totalMetodosPago) {
+                $f['porcentaje'] = $totalMetodosPago > 0
+                    ? round(($f['total'] / $totalMetodosPago) * 100, 1)
+                    : 0.0;
+                return (object) $f;
+            });
         }
+        $metodosActivosLabels = array_map(fn ($k) => ConfiguracionEmpresa::METODOS_PAGO_CATALOGO[$k]['label'] ?? ucfirst($k), $metodosActivosKeys);
 
         /* ============== Próximas citas ============== */
         $proximasCitas = Cita::with(['cliente', 'profesional', 'cabina', 'servicios'])
@@ -267,15 +295,16 @@ class DashboardController extends Controller
         if ($puedeVender) {
             $accesosRapidos[] = ['titulo' => 'Punto de venta', 'icono' => 'cash-stack', 'ruta' => route('ventas.tpv'), 'color' => 'success'];
             $accesosRapidos[] = ['titulo' => 'Nuevo cliente', 'icono' => 'person-plus', 'ruta' => route('clientes.create'), 'color' => 'info'];
-            $accesosRapidos[] = ['titulo' => 'Vender bono', 'icono' => 'gift', 'ruta' => route('bonos.create'), 'color' => 'warning'];
+            $accesosRapidos[] = ['titulo' => 'Historial ventas', 'icono' => 'receipt', 'ruta' => route('ventas.index'), 'color' => 'warning'];
         } else {
             $accesosRapidos[] = ['titulo' => 'Clientes', 'icono' => 'people', 'ruta' => route('clientes.index'), 'color' => 'info'];
-            $accesosRapidos[] = ['titulo' => 'Bonos', 'icono' => 'gift', 'ruta' => route('bonos.index'), 'color' => 'warning'];
+            $accesosRapidos[] = ['titulo' => 'Productos', 'icono' => 'box-seam', 'ruta' => route('productos.index'), 'color' => 'warning'];
             $accesosRapidos[] = ['titulo' => 'Tratamientos', 'icono' => 'heart-pulse', 'ruta' => route('tratamientos.index'), 'color' => 'success'];
         }
 
         return view('dashboard.index', compact(
-            'stats', 'desgloseSucursales', 'permisos', 'ventasPorDia', 'donutData', 'topServicios', 'ventasPorMetodo',
+            'stats', 'desgloseSucursales', 'permisos', 'ventasPorDia', 'donutData', 'topServicios',
+            'ventasPorMetodo', 'ventasMixtasCount', 'totalMetodosPago', 'metodosActivosLabels', 'permiteMixto',
             'proximasCitas', 'topProfesionales', 'accesosRapidos', 'hoy'
         ));
     }

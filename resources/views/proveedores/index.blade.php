@@ -19,19 +19,19 @@
     @if($proveedores->isEmpty())
         <div class="text-center py-4 text-spa-muted"><i class="bi bi-truck" style="font-size:2.5rem;opacity:.4"></i><p>Sin proveedores.</p></div>
     @else
-        <div class="table-responsive">
-            <table class="spa-table">
+        <div class="table-responsive table-cards-wrap">
+            <table class="spa-table table-cards-mobile">
                 <thead><tr><th>Nombre</th><th>Contacto</th><th>Teléfono</th><th>Email</th><th>Productos</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
                 <tbody>
                 @foreach($proveedores as $p)
                     <tr>
-                        <td><strong>{{ $p->nombre }}</strong></td>
-                        <td>{{ $p->contacto ?? '—' }}</td>
-                        <td>{{ $p->telefono ?? '—' }}</td>
-                        <td><small>{{ $p->email ?? '—' }}</small></td>
-                        <td><span class="spa-badge">{{ $p->productos_count }}</span></td>
-                        <td>@if($p->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
-                        <td class="text-end">
+                        <td class="tc-head"><strong>{{ $p->nombre }}</strong></td>
+                        <td data-label="Contacto">{{ $p->contacto ?? '—' }}</td>
+                        <td data-label="Teléfono">{{ $p->telefono ?? '—' }}</td>
+                        <td data-label="Email"><small>{{ $p->email ?? '—' }}</small></td>
+                        <td data-label="Productos"><span class="spa-badge">{{ $p->productos_count }}</span></td>
+                        <td data-label="Estado">@if($p->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
+                        <td class="text-end tc-actions">
                             <a href="{{ route('proveedores.edit', $p) }}" class="btn btn-spa-secondary btn-sm"><i class="bi bi-pencil"></i></a>
                             <form action="{{ route('proveedores.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
                                 @csrf @method('DELETE')

@@ -6,6 +6,54 @@ use Illuminate\Database\Eloquent\Model;
 
 class ConfiguracionEmpresa extends Model
 {
+    public const METODOS_PAGO_CATALOGO = [
+        'efectivo' => [
+            'label'       => 'Efectivo',
+            'descripcion' => 'Pago en billetes y monedas (múltiplos de 0.10 Bs).',
+            'ico'         => 'bi-cash-stack',
+            'color'       => '#4d8b58',
+            'step'        => '0.10',
+            'min'         => '0.10',
+            'es_efectivo' => true,
+        ],
+        'qr' => [
+            'label'       => 'QR',
+            'descripcion' => 'Pago móvil por código QR (admite centavos exactos).',
+            'ico'         => 'bi-qr-code-scan',
+            'color'       => '#2577c4',
+            'step'        => '0.01',
+            'min'         => '0.01',
+            'es_efectivo' => false,
+        ],
+        'tarjeta' => [
+            'label'       => 'Tarjeta',
+            'descripcion' => 'Tarjeta de débito o crédito con terminal POS.',
+            'ico'         => 'bi-credit-card',
+            'color'       => '#6b4c9a',
+            'step'        => '0.01',
+            'min'         => '0.01',
+            'es_efectivo' => false,
+        ],
+        'transferencia' => [
+            'label'       => 'Transferencia',
+            'descripcion' => 'Transferencia bancaria directa.',
+            'ico'         => 'bi-bank',
+            'color'       => '#a87f48',
+            'step'        => '0.01',
+            'min'         => '0.01',
+            'es_efectivo' => false,
+        ],
+        'otro' => [
+            'label'       => 'Otro',
+            'descripcion' => 'Canje, vale u otro método personalizado.',
+            'ico'         => 'bi-three-dots',
+            'color'       => '#5d4858',
+            'step'        => '0.01',
+            'min'         => '0.01',
+            'es_efectivo' => false,
+        ],
+    ];
+
     protected $table = 'configuracion_empresa';
 
     protected $fillable = [
@@ -31,6 +79,7 @@ class ConfiguracionEmpresa extends Model
         'hora_apertura',
         'hora_cierre',
         'dias_laborales',
+        'metodos_pago',
         'intervalo_citas_min',
         'mensaje_recibo',
         'terminos_condiciones',
@@ -40,6 +89,7 @@ class ConfiguracionEmpresa extends Model
         'impuesto_porcentaje' => 'decimal:2',
         'impuesto_incluido' => 'boolean',
         'dias_laborales' => 'array',
+        'metodos_pago' => 'array',
     ];
 
     /**
@@ -61,7 +111,40 @@ class ConfiguracionEmpresa extends Model
             'hora_cierre' => '20:00:00',
             'intervalo_citas_min' => 30,
             'dias_laborales' => ['lun', 'mar', 'mie', 'jue', 'vie', 'sab'],
+            'metodos_pago' => ['efectivo', 'qr'],
         ]);
+    }
+
+    /**
+     * Devuelve los códigos de métodos de pago simples activos (en orden de catálogo).
+     */
+    public function metodosPagoActivos(): array
+    {
+        $guardados = is_array($this->metodos_pago) ? $this->metodos_pago : [];
+        $validos = [];
+        foreach (array_keys(self::METODOS_PAGO_CATALOGO) as $key) {
+            if (in_array($key, $guardados, true)) {
+                $validos[] = $key;
+            }
+        }
+        return empty($validos) ? ['efectivo', 'qr'] : $validos;
+    }
+
+    /**
+     * Devuelve el catálogo completo (key + metadatos) solo de los métodos activos.
+     */
+    public function metodosPagoCatalogoActivos(): array
+    {
+        $activos = [];
+        foreach ($this->metodosPagoActivos() as $key) {
+            $activos[$key] = array_merge(['key' => $key], self::METODOS_PAGO_CATALOGO[$key]);
+        }
+        return $activos;
+    }
+
+    public function permitePagoMixto(): bool
+    {
+        return count($this->metodosPagoActivos()) >= 2;
     }
 
     public function formatearMoneda(float|int|string $monto): string

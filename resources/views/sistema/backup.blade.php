@@ -399,7 +399,7 @@
                                     </div>
                                     <div class="opt-desc">Borra solo los datos operacionales. Conserva catálogos, empleados y configuración.</div>
                                     <ul class="opt-list">
-                                        <li>✓ Borra: ventas, citas, bonos vendidos, movimientos de stock</li>
+                                        <li>✓ Borra: ventas, citas, historial clínico, movimientos de stock</li>
                                         <li>✓ Mantiene: clientes, productos, servicios, empleados, sucursales, configuración</li>
                                     </ul>
                                 </label>
@@ -414,7 +414,7 @@
                                     </div>
                                     <div class="opt-desc">Borra <strong>todo</strong> excepto tu usuario administrador. Para empezar de cero.</div>
                                     <ul class="opt-list">
-                                        <li>✗ Borra: ventas, citas, bonos, clientes</li>
+                                        <li>✗ Borra: ventas, citas, clientes, historial clínico</li>
                                         <li>✗ Borra: productos, servicios, proveedores, sucursales</li>
                                         <li>✗ Borra: empleados (excepto tu cuenta) y configuración de empresa</li>
                                     </ul>
@@ -522,7 +522,7 @@
         }
         const advertencia = tipo === 'hard'
             ? '⚠️ ÚLTIMO AVISO: Esto borrará TODOS los datos del sistema. ¿Continuar?'
-            : '⚠️ ¿Confirmas borrar todos los datos operacionales (ventas, citas, bonos)?';
+            : '⚠️ ¿Confirmas borrar todos los datos operacionales (ventas, citas, historial clínico, movimientos de stock)?';
         if (!confirm(advertencia)) e.preventDefault();
     });
 </script>

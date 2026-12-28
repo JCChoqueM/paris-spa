@@ -56,6 +56,177 @@
         background: var(--spa-surface-tint);
     }
     .lista-empty i { font-size: 2.5rem; opacity: .45; }
+
+    /* En móvil y tablet: convertir cada fila en tarjeta compacta para eliminar el scroll horizontal */
+    @media (max-width: 992px) {
+        .lista-table-wrap {
+            overflow-x: visible;
+        }
+        .lista-table {
+            display: block;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        .lista-table thead {
+            display: none;
+        }
+        .lista-table tbody {
+            display: flex;
+            flex-direction: column;
+            gap: .65rem;
+        }
+        .lista-table tr {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            grid-template-areas:
+                "fecha    hora     estado"
+                "cliente  cliente  cliente"
+                "servicio servicio servicio"
+                "sucursal total    acciones";
+            align-items: center;
+            column-gap: .55rem;
+            row-gap: .28rem;
+            padding: .7rem .78rem;
+            border: 1px solid var(--spa-border-soft);
+            border-left: 5px solid var(--spa-primary);
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 2px 6px rgba(46, 28, 51, .06);
+            transition: transform .12s ease, box-shadow .14s ease;
+        }
+        .lista-table tr:active {
+            transform: scale(.992);
+        }
+        .lista-table tr.estado-pendiente  { border-left-color: var(--spa-warning); }
+        .lista-table tr.estado-confirmada { border-left-color: var(--spa-info); }
+        .lista-table tr.estado-realizada  { border-left-color: var(--spa-success); }
+        .lista-table tr.estado-cancelada  { border-left-color: var(--spa-danger); }
+        .lista-table tr.estado-no_show    { border-left-color: var(--spa-noshow); }
+        .lista-table tr.fila-pasada {
+            border-left-color: #a8a2ae;
+            border-top-color: #d6d1dc;
+            border-right-color: #d6d1dc;
+            border-bottom-color: #d6d1dc;
+            background: #efedf1;
+            color: #5f5965;
+            box-shadow: none;
+        }
+        .lista-table tr.fila-hoy {
+            border-top-color: rgba(163, 88, 128, .45);
+            border-right-color: rgba(163, 88, 128, .45);
+            border-bottom-color: rgba(163, 88, 128, .45);
+            background: linear-gradient(180deg, rgba(163, 88, 128, .12) 0%, rgba(248, 236, 243, .55) 100%);
+            box-shadow: 0 3px 10px rgba(122, 61, 94, .12);
+        }
+        .lista-table tr td {
+            display: block;
+            border: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            text-align: left !important;
+            white-space: normal !important;
+            min-width: 0;
+        }
+        .lista-table tr.fila-hoy td:first-child {
+            font-weight: 700;
+            color: var(--spa-primary-darker);
+        }
+        .lista-table td.c-fecha {
+            grid-area: fecha;
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--spa-muted);
+            white-space: nowrap !important;
+        }
+        .lista-table td.c-hora {
+            grid-area: hora;
+            font-size: .86rem;
+            color: var(--spa-secondary);
+            white-space: nowrap !important;
+        }
+        .lista-table td.c-estado {
+            grid-area: estado;
+            justify-self: end;
+            text-align: right !important;
+            align-self: start;
+        }
+        .lista-table td.c-estado .atendida-por {
+            text-align: right;
+            font-size: .68rem;
+        }
+        .lista-table td.c-cliente {
+            grid-area: cliente;
+            font-size: .95rem;
+            line-height: 1.25;
+            margin-top: .12rem;
+            color: var(--spa-text);
+            overflow-wrap: break-word;
+        }
+        .lista-table td.c-servicio {
+            grid-area: servicio;
+            padding-bottom: .42rem !important;
+            border-bottom: 1px dashed rgba(164, 133, 152, .35) !important;
+        }
+        .lista-table td.c-sucursal {
+            grid-area: sucursal;
+            padding-top: .18rem !important;
+            justify-self: start;
+        }
+        .lista-table td.c-sucursal .badge-sucursal-lg {
+            font-size: .73rem;
+            padding: 2px 8px;
+        }
+        .lista-table td.c-total {
+            grid-area: total;
+            padding-top: .18rem !important;
+            justify-self: end;
+            text-align: right !important;
+            font-size: .9rem;
+            color: var(--spa-secondary);
+            white-space: nowrap !important;
+        }
+        .lista-table td.c-acciones {
+            grid-area: acciones;
+            padding-top: .18rem !important;
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            gap: .35rem;
+            white-space: nowrap !important;
+        }
+        .lista-table td.c-acciones .btn {
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .lista-table tr.fila-pasada td.c-cliente,
+        .lista-table tr.fila-pasada td.c-hora,
+        .lista-table tr.fila-pasada td.c-total {
+            color: #494350;
+        }
+    }
+    @media (max-width: 440px) {
+        .lista-table tr {
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas:
+                "fecha    estado"
+                "hora     estado"
+                "cliente  cliente"
+                "servicio servicio"
+                "sucursal sucursal"
+                "total    acciones";
+        }
+        .lista-table td.c-hora {
+            font-size: .82rem;
+        }
+        .lista-table td.c-total {
+            justify-self: start;
+            text-align: left !important;
+        }
+    }
 </style>
 @endpush
 
@@ -147,7 +318,8 @@
         </div>
 
         @if($filtros['estado'] !== '' || $filtros['cabina_id'] !== '')
-            <div class="d-flex flex-wrap gap-1 align-items-center" style="font-size:.72rem">
+            <div class="agenda-active-filters">
+                <span class="agenda-active-filters-label">Filtros activos:</span>
                 @if($filtros['estado'] !== '' && isset($estadosFiltro[$filtros['estado']]))
                     @php $estAct = $estadosFiltro[$filtros['estado']]; @endphp
                     <a href="{{ route('citas.lista', $baseEstado) }}" class="estado-pill {{ $estAct['cls'] }} active" title="Quitar filtro de estado">
@@ -225,8 +397,8 @@
             @endif
         </div>
     @else
-        <div class="table-responsive">
-            <table class="spa-table">
+        <div class="table-responsive lista-table-wrap">
+            <table class="spa-table lista-table">
                 <thead>
                     <tr>
                         <th>Fecha</th>
@@ -251,19 +423,16 @@
                         ])));
                     @endphp
                     <tr class="{{ $clasesFila }}">
-                        <td class="tabular-nums" style="white-space:nowrap">
+                        <td class="c-fecha tabular-nums" style="white-space:nowrap">
                             {{ $c->fecha->format('d/m/Y') }}
                             @if($esHoy)<span class="badge-hoy">Hoy</span>@endif
                         </td>
-                        <td class="tabular-nums" style="white-space:nowrap"><strong>{{ \Carbon\Carbon::parse($c->hora_inicio)->format('H:i') }}</strong></td>
-                        <td><strong>{{ $c->cliente?->nombre_completo ?? '—' }}</strong></td>
-                        <td>
+                        <td class="c-hora tabular-nums" style="white-space:nowrap"><strong>{{ \Carbon\Carbon::parse($c->hora_inicio)->format('H:i') }}</strong></td>
+                        <td class="c-cliente"><strong>{{ $c->cliente?->nombre_completo ?? '—' }}</strong></td>
+                        <td class="c-servicio">
                             <span class="lista-servicio" title="{{ $servTxt }}">{{ $servTxt ?: '—' }}</span>
-                            @if($c->bono)
-                                <span class="spa-badge mt-1" style="font-size:.64rem;padding:1px 6px" title="Bono {{ $c->bono->codigo }}"><i class="bi bi-gift-fill"></i> Bono</span>
-                            @endif
                         </td>
-                        <td class="text-center">
+                        <td class="c-sucursal text-center">
                             @if($c->cabina)
                                 @php $sc = $c->cabina->color ?: '#7a3d5e'; @endphp
                                 <span class="badge-sucursal badge-sucursal-lg" style="--suc-color: {{ $sc }}; --suc-bg: {{ $tintHex($sc, 0.24) }}">
@@ -274,7 +443,7 @@
                                 <small class="text-spa-muted">—</small>
                             @endif
                         </td>
-                        <td style="white-space:nowrap">
+                        <td class="c-estado" style="white-space:nowrap">
                             <span class="spa-badge {{ $c->estado_badge }}">{{ $c->estado_label }}</span>
                             @if($c->estado === 'realizada' && $c->profesional)
                                 <div class="atendida-por d-block" title="Atendida por {{ $c->profesional->name }}">
@@ -282,8 +451,8 @@
                                 </div>
                             @endif
                         </td>
-                        <td class="text-end tabular-nums" style="white-space:nowrap"><strong>{{ $sim }} {{ number_format($c->total, 2) }}</strong></td>
-                        <td class="text-end" style="white-space:nowrap">
+                        <td class="c-total text-end tabular-nums" style="white-space:nowrap"><strong>{{ $sim }} {{ number_format($c->total, 2) }}</strong></td>
+                        <td class="c-acciones text-end" style="white-space:nowrap">
                             <a href="{{ route('citas.show', $c) }}" class="btn btn-sm" style="background:var(--spa-info);color:#fff" title="Ver detalle"><i class="bi bi-eye"></i></a>
                             @if($puedeAgendar)
                                 <a href="{{ route('citas.edit', $c) }}" class="btn btn-spa-secondary btn-sm" title="Editar cita"><i class="bi bi-pencil"></i></a>
@@ -302,17 +471,53 @@
         </div>
     @endif
 </div>
+<div class="cal-fab-group" aria-label="Acciones rápidas de la lista de citas">
+    <button type="button"
+            id="cal-scroll-top-btn"
+            class="cal-fab-btn"
+            aria-label="Volver al encabezado de la lista"
+            title="Volver arriba">
+        <i class="bi bi-arrow-up"></i>
+        <span>Arriba</span>
+    </button>
+</div>
 @endsection
 
 @push('scripts')
 <script>
-document.querySelectorAll('[data-filtros-toggle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-        const body = document.getElementById(btn.getAttribute('data-filtros-toggle'));
-        if (!body) return;
-        const abierto = body.classList.toggle('is-open');
-        btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+(function () {
+    const topbar = document.querySelector('.spa-topbar');
+    const cardHeader = document.querySelector('.spa-card-header');
+    const scrollTopBtn = document.getElementById('cal-scroll-top-btn');
+
+    const syncScrollTopBtn = () => {
+        if (!scrollTopBtn) return;
+        const topbarBottom = topbar ? Math.max(0, Math.round(topbar.getBoundingClientRect().bottom)) : 0;
+        const headerOculto = cardHeader
+            ? cardHeader.getBoundingClientRect().bottom < topbarBottom
+            : window.scrollY > 220;
+        scrollTopBtn.classList.toggle('is-visible', headerOculto && window.scrollY > 100);
+    };
+
+    if (scrollTopBtn) {
+        scrollTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
+    window.addEventListener('scroll', syncScrollTopBtn, { passive: true });
+    window.addEventListener('resize', syncScrollTopBtn, { passive: true });
+    syncScrollTopBtn();
+
+    document.querySelectorAll('[data-filtros-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const body = document.getElementById(btn.getAttribute('data-filtros-toggle'));
+            if (!body) return;
+            const abierto = body.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+            setTimeout(syncScrollTopBtn, 0);
+        });
     });
-});
+})();
 </script>
 @endpush

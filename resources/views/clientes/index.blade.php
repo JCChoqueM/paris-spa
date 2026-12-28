@@ -21,15 +21,15 @@
     @if($clientes->isEmpty())
         <div class="text-center py-4 text-spa-muted"><i class="bi bi-people" style="font-size:2.5rem;opacity:.4"></i><p>Sin clientes.</p></div>
     @else
-        <div class="table-responsive">
-            <table class="spa-table">
-                <thead><tr><th>Cliente</th><th>Contacto</th><th>Citas</th><th>Bonos</th>@if(auth()->user()?->rol !== 'profesional')<th>Ventas</th>@endif<th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+        <div class="table-responsive table-cards-wrap">
+            <table class="spa-table table-cards-mobile">
+                <thead><tr><th>Cliente</th><th>Contacto</th><th>Citas</th>@if(auth()->user()?->rol !== 'profesional')<th>Ventas</th>@endif<th>Estado</th><th class="text-end">Acciones</th></tr></thead>
                 <tbody>
                 @foreach($clientes as $c)
                     <tr>
-                        <td>
+                        <td class="tc-head">
                             <div class="d-flex align-items-center gap-2">
-                                <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--spa-primary),var(--spa-accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">
+                                <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--spa-primary),var(--spa-accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">
                                     {{ strtoupper(substr($c->nombre, 0, 1)) }}
                                 </div>
                                 <div>
@@ -38,17 +38,19 @@
                                 </div>
                             </div>
                         </td>
-                        <td>
-                            @if($c->telefono)<div><i class="bi bi-telephone"></i> {{ $c->telefono }}</div>@endif
-                            @if($c->email)<small class="text-spa-muted"><i class="bi bi-envelope"></i> {{ $c->email }}</small>@endif
+                        <td data-label="Contacto">
+                            <div class="tc-stack">
+                                @if($c->telefono)<div><i class="bi bi-telephone"></i> {{ $c->telefono }}</div>@endif
+                                @if($c->email)<small class="text-spa-muted"><i class="bi bi-envelope"></i> {{ $c->email }}</small>@endif
+                                @if(!$c->telefono && !$c->email)<span class="text-spa-muted">—</span>@endif
+                            </div>
                         </td>
-                        <td><span class="spa-badge">{{ $c->citas_count }}</span></td>
-                        <td><span class="spa-badge warning">{{ $c->bonos_count }}</span></td>
+                        <td data-label="Citas"><span class="spa-badge">{{ $c->citas_count }}</span></td>
                         @if(auth()->user()?->rol !== 'profesional')
-                        <td><span class="spa-badge success">{{ $c->ventas_count }}</span></td>
+                        <td data-label="Ventas"><span class="spa-badge success">{{ $c->ventas_count }}</span></td>
                         @endif
-                        <td>@if($c->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
-                        <td class="text-end" style="white-space:nowrap">
+                        <td data-label="Estado">@if($c->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
+                        <td class="text-end tc-actions" style="white-space:nowrap">
                             <a href="{{ route('clientes.show', $c) }}" class="btn btn-sm" style="background:var(--spa-info);color:#fff" title="Ficha"><i class="bi bi-eye"></i></a>
                             @if(auth()->user()?->tieneRol(['admin', 'recepcionista', 'cajero']))
                                 <a href="{{ route('clientes.edit', $c) }}" class="btn btn-spa-secondary btn-sm"><i class="bi bi-pencil"></i></a>

@@ -11,10 +11,9 @@
     @media (max-width: 992px)  { .cal-grid { grid-template-columns: 1fr; gap: .65rem; } }
 
     /* Barra rápida de navegación por días (solo móvil / tablet): 7 días en una sola fila, siempre fija bajo el header */
-    .cal-day-nav-placeholder {
-        display: none;
-    }
-    .cal-day-nav {
+    .cal-day-nav-placeholder,
+    .cal-day-nav,
+    .cal-swipe-hint {
         display: none;
     }
     @media (max-width: 992px) {
@@ -288,8 +287,90 @@
         display: none;
     }
 
+    /* Bloque compacto para agrupar días anteriores a HOY solo en móvil/tablet (sin romper el orden Lun → Dom) */
+    .cal-past-group,
+    .cal-past-days {
+        display: contents;
+    }
+    .cal-past-toggle {
+        display: none;
+    }
+
     @media (max-width: 992px) {
+        .cal-empty { padding: .85rem .5rem; }
         .cal-day { min-height: auto; padding: .7rem .75rem; }
+        .cal-past-group {
+            display: block;
+        }
+        .cal-past-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .45rem;
+            width: 100%;
+            padding: .18rem .2rem;
+            border: 0;
+            background: transparent;
+            color: var(--spa-muted);
+            font-size: .71rem;
+            font-weight: 600;
+            line-height: 1.2;
+            cursor: pointer;
+            opacity: .8;
+            transition: opacity .14s ease, color .14s ease;
+        }
+        .cal-past-toggle::before,
+        .cal-past-toggle::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--spa-border-soft);
+        }
+        .cal-past-toggle:hover,
+        .cal-past-toggle:focus-visible {
+            color: var(--spa-secondary);
+            opacity: 1;
+            outline: none;
+        }
+        .cal-past-toggle-inner {
+            display: inline-flex;
+            align-items: center;
+            gap: .3rem;
+            padding: .14rem .55rem;
+            border-radius: 999px;
+            white-space: nowrap;
+            transition: background .14s ease;
+        }
+        .cal-past-toggle:hover .cal-past-toggle-inner,
+        .cal-past-toggle:focus-visible .cal-past-toggle-inner {
+            background: rgba(74, 48, 80, .06);
+        }
+        .cal-past-count {
+            font-size: .66rem;
+            font-weight: 600;
+            opacity: .78;
+            font-variant-numeric: tabular-nums;
+        }
+        .cal-past-toggle .past-chevron {
+            transition: transform .18s ease;
+            font-size: .68rem;
+        }
+        .cal-past-group.is-expanded .cal-past-toggle {
+            color: var(--spa-secondary);
+            opacity: 1;
+        }
+        .cal-past-group.is-expanded .cal-past-toggle .past-chevron {
+            transform: rotate(180deg);
+        }
+        .cal-past-days {
+            display: none;
+            flex-direction: column;
+            gap: .65rem;
+            margin-top: .4rem;
+        }
+        .cal-past-group.is-expanded .cal-past-days {
+            display: flex;
+        }
         .cal-day .head { cursor: pointer; user-select: none; margin-bottom: 0; padding-bottom: 0; border-bottom-color: transparent; }
         .cal-day.is-open .head { margin-bottom: .6rem; padding-bottom: .5rem; border-bottom-color: var(--spa-border-soft); }
         .cal-day.hoy.is-open .head { border-bottom-color: rgba(122, 61, 94, .28); }
@@ -347,12 +428,19 @@
         flex-wrap: wrap;
         margin-bottom: 3px;
     }
+    .cal-cita:active {
+        transform: scale(.99);
+    }
     .cal-cita .hora {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
         font-weight: 700;
         color: var(--spa-secondary);
         font-size: .8rem;
         font-variant-numeric: tabular-nums;
     }
+    .cal-cita .hora i { font-size: .68rem; opacity: .72; }
     .cal-cita .cliente {
         display: block;
         font-weight: 700;
@@ -531,7 +619,8 @@
         </div>
 
         @if($hayFiltros)
-            <div class="d-flex flex-wrap gap-1 align-items-center" style="font-size:.72rem">
+            <div class="agenda-active-filters">
+                <span class="agenda-active-filters-label">Filtros activos:</span>
                 @if($filtros['q'] !== '')
                     <a href="{{ route('citas.index', array_merge(['inicio' => $inicio->format('Y-m-d')], array_diff_key($queryBase, ['q' => 1]))) }}" class="estado-pill secondary" title="Quitar búsqueda">
                         <i class="bi bi-search"></i> "{{ $filtros['q'] }}" <i class="bi bi-x"></i>
@@ -629,7 +718,7 @@
             @php
                 $abrevDia = mb_substr($d['dia'], 0, 3);
                 $cntNav = $d['citas']->count();
-                $abiertoIni = $d['es_hoy'] || ($hayHoyEnSemana && !$d['es_pasado']);
+                $abiertoIni = $hayFiltros ? ($cntNav > 0) : $d['es_hoy'];
             @endphp
             <button type="button"
                     class="cal-nav-pill {{ $d['es_hoy'] ? 'hoy' : ($d['es_pasado'] ? 'pasado' : '') }}"
@@ -645,13 +734,49 @@
     </nav>
     <div id="cal-swipe-hint" class="cal-swipe-hint" aria-hidden="true"></div>
 
+    @php
+        $diasPasadosSemana = $hayHoyEnSemana ? $dias->filter(fn ($d) => $d['es_pasado'])->values() : collect();
+        $totalPasadas = $diasPasadosSemana->sum(fn ($d) => $d['citas']->count());
+        $pastGroupExpandidoIni = $hayFiltros && $totalPasadas > 0;
+        $pastGroupOpen = false;
+        $pastCountRendered = 0;
+        if ($diasPasadosSemana->isNotEmpty()) {
+            $pFirst = $diasPasadosSemana->first();
+            $pLast = $diasPasadosSemana->last();
+            $pFirstLbl = ucfirst(mb_substr($pFirst['dia'], 0, 3));
+            $pLastLbl = ucfirst(mb_substr($pLast['dia'], 0, 3));
+            $pastLabel = $diasPasadosSemana->count() === 1
+                ? "{$pFirstLbl} {$pFirst['numero']}"
+                : "{$pFirstLbl}–{$pLastLbl}";
+        }
+    @endphp
     <div class="cal-grid">
         @foreach($dias as $d)
             @php
                 $cantDia = $d['citas']->count();
-                // En móvil: en la semana actual solo Hoy y futuros arrancan abiertos; en otras semanas todos arrancan plegados.
-                $abiertoMovil = $d['es_hoy'] || ($hayHoyEnSemana && !$d['es_pasado']);
+                // En móvil: sin filtros solo HOY arranca desplegado; con filtros se despliegan los días con coincidencias.
+                $abiertoMovil = $hayFiltros ? ($cantDia > 0) : $d['es_hoy'];
+                $abrirGrupoPasados = $diasPasadosSemana->isNotEmpty() && $d['es_pasado'] && !$pastGroupOpen;
+                if ($abrirGrupoPasados) {
+                    $pastGroupOpen = true;
+                }
             @endphp
+            @if($abrirGrupoPasados)
+                <div id="cal-past-group" class="cal-past-group {{ $pastGroupExpandidoIni ? 'is-expanded' : '' }}">
+                    <button type="button"
+                            id="cal-past-toggle"
+                            class="cal-past-toggle"
+                            aria-controls="cal-past-days"
+                            aria-expanded="{{ $pastGroupExpandidoIni ? 'true' : 'false' }}"
+                            title="Mostrar u ocultar días anteriores ({{ $totalPasadas }} {{ $totalPasadas === 1 ? 'cita' : 'citas' }})">
+                        <span class="cal-past-toggle-inner">
+                            <i class="bi bi-chevron-down past-chevron"></i>
+                            <span>{{ $pastLabel }}</span>
+                            <span class="cal-past-count">({{ $totalPasadas }})</span>
+                        </span>
+                    </button>
+                    <div id="cal-past-days" class="cal-past-days">
+            @endif
             <div id="cal-day-{{ $d['fecha'] }}"
                  class="cal-day {{ $d['es_hoy'] ? 'hoy' : ($d['es_pasado'] ? 'pasado' : '') }} {{ $abiertoMovil ? 'is-open' : '' }}">
                 <div class="head" data-cal-toggle="cal-day-{{ $d['fecha'] }}">
@@ -663,7 +788,7 @@
                         @endif
                     </div>
                     <div class="d-flex align-items-center gap-1">
-                        @if($puedeAgendar)
+                        @if($puedeAgendar && !$d['es_pasado'])
                             <a href="{{ route('citas.create', ['fecha' => $d['fecha']]) }}"
                                class="cal-add-btn"
                                title="Nueva cita el {{ \Carbon\Carbon::parse($d['fecha'])->format('d/m/Y') }}"
@@ -691,25 +816,20 @@
                             @php $servTxt = $c->servicios->pluck('descripcion')->join(', '); @endphp
                             <a href="{{ route('citas.show', $c) }}" class="cal-cita {{ $c->estado }}" title="{{ $c->cliente?->nombre_completo }} · {{ $c->estado_label }}{{ $servTxt ? ' · ' . $servTxt : '' }}">
                                 <div class="top-line">
-                                    <span class="hora">{{ \Carbon\Carbon::parse($c->hora_inicio)->format('H:i') }}</span>
+                                    <span class="hora"><i class="bi bi-clock"></i>{{ \Carbon\Carbon::parse($c->hora_inicio)->format('H:i') }}</span>
                                     <span class="cal-estado-tag {{ $c->estado }}">{{ $c->estado_label }}</span>
                                 </div>
                                 <span class="cliente">{{ $c->cliente?->nombre_completo ?? '—' }}</span>
                                 @if($servTxt)
                                     <div class="servicio">{{ $servTxt }}</div>
                                 @endif
-                                @if($c->cabina || $c->bono)
+                                @if($c->cabina)
                                     <div class="suc-row">
-                                        @if($c->cabina)
-                                            @php $sc = $c->cabina->color ?: '#7a3d5e'; @endphp
-                                            <span class="badge-sucursal" style="--suc-color: {{ $sc }}; --suc-bg: {{ $tintHex($sc, 0.24) }}">
-                                                <i class="bi bi-building-fill" style="color:{{ $sc }}"></i>
-                                                {{ $c->cabina->nombre }}
-                                            </span>
-                                        @endif
-                                        @if($c->bono)
-                                            <span title="Bono {{ $c->bono->codigo }}" style="font-size:.64rem;color:var(--spa-primary-dark);font-weight:700"><i class="bi bi-gift-fill"></i> Bono</span>
-                                        @endif
+                                        @php $sc = $c->cabina->color ?: '#7a3d5e'; @endphp
+                                        <span class="badge-sucursal" style="--suc-color: {{ $sc }}; --suc-bg: {{ $tintHex($sc, 0.24) }}">
+                                            <i class="bi bi-building-fill" style="color:{{ $sc }}"></i>
+                                            {{ $c->cabina->nombre }}
+                                        </span>
                                     </div>
                                 @endif
                                 @if($c->estado === 'realizada' && $c->profesional)
@@ -723,9 +843,35 @@
                     @endif
                 </div>
             </div>
+            @if($pastGroupOpen && $d['es_pasado'])
+                @php $pastCountRendered++; @endphp
+                @if($pastCountRendered === $diasPasadosSemana->count())
+                    </div>
+                </div>
+                    @php $pastGroupOpen = false; @endphp
+                @endif
+            @endif
         @endforeach
     </div>
     <div id="cal-scroll-spacer" aria-hidden="true"></div>
+</div>
+<div class="cal-fab-group" aria-label="Acciones rápidas de la agenda">
+    <button type="button"
+            id="cal-collapse-all-btn"
+            class="cal-fab-btn cal-fab-collapse"
+            aria-label="Plegar todos los días abiertos"
+            title="Plegar todos los días">
+        <i class="bi bi-chevron-bar-contract"></i>
+        <span>Plegar</span>
+    </button>
+    <button type="button"
+            id="cal-scroll-top-btn"
+            class="cal-fab-btn"
+            aria-label="Volver al encabezado de la agenda"
+            title="Volver arriba">
+        <i class="bi bi-arrow-up"></i>
+        <span>Arriba</span>
+    </button>
 </div>
 @endsection
 
@@ -734,12 +880,85 @@
 (function () {
     const isMobile = () => window.matchMedia('(max-width: 992px)').matches;
     const topbar = document.querySelector('.spa-topbar');
+    const cardHeader = document.querySelector('.spa-card-header');
     const dayNav = document.getElementById('cal-day-nav');
     const navPlaceholder = document.getElementById('cal-day-nav-placeholder');
     const scrollSpacer = document.getElementById('cal-scroll-spacer');
+    const scrollTopBtn = document.getElementById('cal-scroll-top-btn');
+    const collapseAllBtn = document.getElementById('cal-collapse-all-btn');
+    const pastGroup = document.getElementById('cal-past-group');
+    const pastToggle = document.getElementById('cal-past-toggle');
+    const navPills = document.querySelectorAll('.cal-nav-pill[data-target-day]');
+    const allDays = document.querySelectorAll('.cal-day');
+
+    const setPastExpanded = (expanded) => {
+        if (!pastGroup || !pastToggle) return;
+        pastGroup.classList.toggle('is-expanded', expanded);
+        pastToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    };
+
+    if (pastToggle) {
+        pastToggle.addEventListener('click', () => {
+            setPastExpanded(!pastGroup.classList.contains('is-expanded'));
+            setTimeout(syncStickyNav, 50);
+        });
+    }
+
+    const MIN_DIAS_PARA_PLEGAR = 3;
+
+    const syncCollapseAllBtn = () => {
+        if (!collapseAllBtn) return;
+        const abiertos = isMobile() ? document.querySelectorAll('.cal-day.is-open').length : 0;
+        const mostrar = abiertos >= MIN_DIAS_PARA_PLEGAR;
+        collapseAllBtn.classList.toggle('is-visible', mostrar);
+        const label = collapseAllBtn.querySelector('span');
+        if (label) {
+            label.textContent = mostrar ? `Plegar (${abiertos})` : 'Plegar';
+        }
+        collapseAllBtn.setAttribute('title', mostrar ? `Plegar los ${abiertos} días abiertos` : 'Plegar todos los días');
+    };
+
+    const syncScrollTopBtn = () => {
+        if (!scrollTopBtn) return;
+        const topbarBottom = topbar ? Math.max(0, Math.round(topbar.getBoundingClientRect().bottom)) : 0;
+        const headerOculto = cardHeader
+            ? cardHeader.getBoundingClientRect().bottom < topbarBottom
+            : window.scrollY > 220;
+        scrollTopBtn.classList.toggle('is-visible', headerOculto && window.scrollY > 100);
+    };
+
+    if (scrollTopBtn) {
+        scrollTopBtn.addEventListener('click', () => {
+            if (scrollSpacer) scrollSpacer.style.height = '0px';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
+    if (collapseAllBtn) {
+        collapseAllBtn.addEventListener('click', () => {
+            allDays.forEach((d) => d.classList.remove('is-open', 'is-selected'));
+            setPastExpanded(false);
+            navPills.forEach((p) => {
+                p.classList.remove('is-target');
+                p.setAttribute('aria-expanded', 'false');
+            });
+            if (scrollSpacer) scrollSpacer.style.height = '0px';
+            syncCollapseAllBtn();
+            const topbarBottom = topbar ? Math.max(0, Math.round(topbar.getBoundingClientRect().bottom)) : 0;
+            const headerOculto = cardHeader
+                ? cardHeader.getBoundingClientRect().bottom < topbarBottom
+                : window.scrollY > 100;
+            if (headerOculto) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            setTimeout(syncStickyNav, 50);
+        });
+    }
 
     // Fijar cal-day-nav pegada exactamente debajo del header manteniendo su ancho/posición exactos
     const syncStickyNav = () => {
+        syncScrollTopBtn();
+        syncCollapseAllBtn();
         if (!dayNav || !navPlaceholder) return;
         if (!isMobile()) {
             dayNav.classList.remove('is-fixed');
@@ -800,10 +1019,7 @@
         });
     });
 
-    const navPills = document.querySelectorAll('.cal-nav-pill[data-target-day]');
-    const allDays = document.querySelectorAll('.cal-day');
-
-    const syncSpacerAndScroll = (targetEl) => {
+    const syncSpacerAndScroll = (targetEl, behavior = 'smooth') => {
         if (!scrollSpacer || !targetEl || !isMobile()) return;
         const topbarHeight = topbar ? Math.round(topbar.getBoundingClientRect().height) : 0;
         const navHeight = dayNav ? Math.round(dayNav.getBoundingClientRect().height) : 0;
@@ -824,7 +1040,7 @@
         scrollSpacer.style.height = neededSpacer + 'px';
 
         // Actualizar fijado de cal-day-nav y desplazar justo para apegar el día debajo de cal-day-nav
-        window.scrollTo({ top: desiredScrollY, behavior: 'smooth' });
+        window.scrollTo({ top: desiredScrollY, behavior });
     };
 
     const syncPillState = (dayId, isOpen) => {
@@ -847,6 +1063,7 @@
             if (!dayEl) return;
             const isOpen = dayEl.classList.toggle('is-open');
             syncPillState(dayId, isOpen);
+            syncCollapseAllBtn();
         });
     });
 
@@ -963,10 +1180,14 @@
                 pill.classList.remove('is-target');
                 pill.setAttribute('aria-expanded', 'false');
                 if (scrollSpacer) scrollSpacer.style.height = '0px';
+                syncCollapseAllBtn();
                 setTimeout(syncStickyNav, 0);
                 return;
             }
 
+            if (pastGroup && pastGroup.contains(targetEl) && !pastGroup.classList.contains('is-expanded')) {
+                setPastExpanded(true);
+            }
             targetEl.classList.add('is-open');
             navPills.forEach((p) => p.classList.remove('is-target'));
             allDays.forEach((d) => d.classList.remove('is-selected'));
@@ -975,6 +1196,7 @@
             targetEl.classList.add('is-selected');
 
             syncSpacerAndScroll(targetEl);
+            syncCollapseAllBtn();
             setTimeout(syncStickyNav, 50);
         });
     });

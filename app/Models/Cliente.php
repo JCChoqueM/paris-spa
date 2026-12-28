@@ -23,14 +23,19 @@ class Cliente extends Model
         return $this->hasMany(Cita::class)->orderByDesc('fecha')->orderByDesc('hora_inicio');
     }
 
-    public function bonos()
-    {
-        return $this->hasMany(Bono::class);
-    }
-
     public function ventas()
     {
         return $this->hasMany(Venta::class)->orderByDesc('fecha');
+    }
+
+    public function historiales()
+    {
+        return $this->hasMany(ClienteHistorial::class)->orderByDesc('fecha')->orderByDesc('id');
+    }
+
+    public function ultimoHistorial()
+    {
+        return $this->hasOne(ClienteHistorial::class)->orderByDesc('fecha')->orderByDesc('id');
     }
 
     public function getNombreCompletoAttribute(): string

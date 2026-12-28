@@ -16,4 +16,9 @@ class VentaPago extends Model
     {
         return $this->belongsTo(Venta::class);
     }
+
+    public function getMetodoLabelAttribute(): string
+    {
+        return Venta::metodoLabel($this->metodo);
+    }
 }
