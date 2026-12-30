@@ -79,7 +79,7 @@
         </div>
 
         {{-- Sección 1: Identificación --}}
-        <div class="pf-section">
+        <div class="pf-section" id="pf-sec-id">
             <h5 class="pf-section-title"><i class="bi bi-info-circle"></i> Identificación</h5>
             <div class="row g-3">
                 <div class="col-12 col-md-3">
@@ -116,7 +116,7 @@
         </div>
 
         {{-- Sección 2: Precios y margen --}}
-        <div class="pf-section">
+        <div class="pf-section" id="pf-sec-precios">
             <h5 class="pf-section-title"><i class="bi bi-cash-coin"></i> Precios y margen</h5>
             <div class="row g-3 align-items-stretch">
                 <div class="col-6 col-md-4">
@@ -137,7 +137,7 @@
         </div>
 
         {{-- Sección 3: Inventario y sucursales --}}
-        <div class="pf-section">
+        <div class="pf-section" id="pf-sec-stock">
             <h5 class="pf-section-title"><i class="bi bi-building"></i> Inventario y sucursales</h5>
             <div class="row g-3">
                 <div class="col-6 col-md-3">
@@ -182,7 +182,7 @@
         </div>
 
         {{-- Sección 4: Disponibilidad y estado --}}
-        <div class="pf-section mb-0">
+        <div class="pf-section mb-0" id="pf-sec-estado">
             <h5 class="pf-section-title"><i class="bi bi-toggles"></i> Disponibilidad y estado</h5>
             <div class="row g-2">
                 <div class="col-12 col-md-4">
@@ -222,6 +222,21 @@
         </div>
     </div>
 </form>
+
+<nav class="spa-float-nav" id="pf-float-nav" data-spa-float-nav>
+    <button type="button" class="spa-float-step is-active" data-spa-jump="#pf-sec-id">
+        <span class="num">1</span> Datos
+    </button>
+    <button type="button" class="spa-float-step" data-spa-jump="#pf-sec-precios">
+        <span class="num">2</span> Precios
+    </button>
+    <button type="button" class="spa-float-step" data-spa-jump="#pf-sec-stock">
+        <span class="num">3</span> Stock
+    </button>
+    <button type="button" class="spa-float-step" data-spa-jump="#pf-sec-estado">
+        <span class="num">4</span> Estado
+    </button>
+</nav>
 @endsection
 
 @push('scripts')

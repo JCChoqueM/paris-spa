@@ -56,7 +56,7 @@ Registro de traspaso de trabajo entre sesiones. Seguir las reglas definidas en [
 - **TPV carrito:** sin scroll interno (`.cart` crece natural mostrando ítems, método, mixto, totales y botón **Cobrar**; solo `.tpv-catalog` sticky / `.tpv-products` scrollean en escritorio).
 - **Air Datepicker v3.5.3:** `.spa-datepicker` con `<input type="hidden">` (`Y-m-d`) y campo visible `dd/MM/yyyy`, `firstDay: 1`, `toggleSelected: false` y cierre con `if (dp.visible) dp.hide();`.
 - **ClockPicker:** usar listeners jQuery `.on('clockpicker.*')` (evitar callbacks de opción `afterShow`/`afterHourSelect`/`afterDone`) y mantener `instalarSyncTickActivo` en `public/js/app.js`.
-- **Caché de assets:** versiones actuales `css/app.css?v=21` y `js/app.js?v=19` en `resources/views/layouts/app.blade.php` (incrementar `?v=N` al editar CSS/JS).
+- **Caché de assets:** versiones actuales `css/app.css?v=22` y `js/app.js?v=20` en `resources/views/layouts/app.blade.php` (incrementar `?v=N` al editar CSS/JS).
 - **Stock por sucursal (`producto_stocks`):** cada sucursal (`cabinas`) mantiene su propio `stock_actual` y `stock_minimo` nullable (fallback a `productos.stock_minimo`); `productos.stock_actual` se mantiene sincronizado como total global mediante `Producto::sincronizarStockTotal()`. Backfill inicial asignó todo el stock previo (`269` uds) a `sucursal-1` y `0` a `sucursal-2`. Traspasos usan `movimientos_stock.tipo = 'traspaso'` con `cabina_id` (origen) y `cabina_destino_id` (destino).
 - **Uso interno en citas e historial clínico:** `cita_productos` descuenta solo productos activos con `para_uso_interno = true` desde la sucursal elegida y revierte al quitar o eliminar la cita. `cliente_historiales` guarda registros clínicos y planificación del siguiente encuentro (`proximo_encuentro_fecha`/`proximo_encuentro_plan`) con acceso rápido desde `citas/show` y `clientes/show`.
 - **Agenda / Citas:** horario de apertura/cierre nullable en `configuracion_empresa` (sin intervalo de citas). Días laborales deshabilitados en Air Datepicker y horas fuera de rango en ClockPicker. En móvil/tablet (`<= 992px`), días pasados agrupados/plegables y tablas responsive con `.table-cards-mobile`.
@@ -65,26 +65,36 @@ Registro de traspaso de trabajo entre sesiones. Seguir las reglas definidas en [
 
 ## Objetivo actual
 
-Hacer commit + push del estado actual (autorizado por el usuario) y luego extender al resto del sistema los patrones UX/UI consolidados en `/citas/create`:
-1. **Duración en horas y minutos** (`1 h 30 min` en vez de `90 min`) en vistas PHP y JS.
-2. **Toast pill compacto a la altura del header (`.spa-topbar`)** global (`window.SpaToast` + flash `session('success'|'error')` sin empujar el layout).
-3. **Buscadores instantáneos sin tildes + filtros desplegables con botón `×`**.
-4. **Guías visuales (`.spa-guide-tip` + pulso ámbar `.spa-attention`)** para validaciones/campos obligatorios faltantes.
-5. **Pills de sucursal/estado con color y navegación flotante de pasos** donde aplique (formularios largos / vistas principales).
+Llevar la experiencia interactiva completa de `/citas/create` (componentes reutilizables) a las pantallas equivalentes del sistema:
+1. Componentes compartidos reutilizables en `public/css/app.css` + `public/js/app.js` (incrementando `?v=N`): **buscador desplegable de clientes** (`SpaUI.initClientPicker` con iniciales, teclado `↑/↓/Enter/Esc`, conteo vivo, alerta de alergias y botón `Cambiar`/`Quitar`), **pills de sucursal con color** (`.spa-pill-group`/`.spa-radio-pill`), **mini flotante circular** (`.spa-mini-fab`) y **barra flotante de pasos con seguimiento de scroll** (`SpaUI.initFloatNav`).
+2. **`/ventas/tpv`**: client picker idéntico a `/citas/create`, sucursales como pills de color, barra flotante de pasos + mini flotante de carrito (sin solaparse con la barra móvil), alerta de alergias, toast al elegir cliente y guía visual al cobrar con errores.
+3. **`/citas/{id}`**, **`/clientes/{id}`** y **`/productos/create|edit`**: barra flotante de secciones (`.spa-float-nav`) y pills de sucursal en uso interno donde corresponda.
 
 ## Cambios planeados
 
-- [x] Commit local de los cambios actuales (`25b81a7` en `main`); `git push origin main` quedó detenido esperando credenciales HTTPS de GitHub (`Username for 'https://github.com':`), pendiente de ejecutar por el usuario.
-- [x] Añadir helpers y estilos globales compartidos (`app/Support/Formato.php`, `public/css/app.css`, `public/js/app.js`, `resources/views/layouts/app.blade.php`, incrementando `?v=N`).
-- [x] Alinear módulo de **Citas** (`citas/show`, `citas/form` — `citas/index` y `citas/lista` ya contaban con pills de sucursal/estado y filtros plegables).
-- [x] Alinear **TPV, Ventas y Cierre de caja** (`ventas/tpv`, `ventas/index`, `ventas/show`, `caja/index`, `VentaController`).
-- [x] Alinear **Clientes, Tratamientos y Productos** (`clientes/index`, `tratamientos/index`, `tratamientos/form`, `productos/movimientos`).
-- [x] Alinear vistas restantes (**Proveedores, Sucursales, Empleados, Usuarios, Configuración, Categorías** — quitados 9 bloques duplicados de errores, añadidos buscadores instantáneos sin tildes, `.spa-branch-pill` y `.table-cards-mobile`).
-- [x] Verificar sintaxis PHP/JS/Blade, HTTP 200 en rutas principales y roles, y actualizar `HANDOFF.md`.
+- [x] Añadir componentes reutilizables (`SpaUI.initClientPicker`, `SpaUI.initFloatNav`, `SpaUI.initRadioPillToggle`, CSS `.spa-client-*`, `.spa-pill-group`/`.spa-radio-pill`, `.spa-mini-fab`, `.spa-float-step .num`) en `public/css/app.css`, `public/js/app.js` y `resources/views/layouts/app.blade.php` (`?v=22` / `?v=20`).
+- [x] Actualizar `VentaController::tpv()` (incluir `email` y `alergias` en clientes) y `resources/views/ventas/tpv.blade.php` con client picker, pills de sucursal, barra flotante de pasos, mini flotante de carrito y guías visuales.
+- [x] Añadir navegación flotante de secciones (y pills de sucursal en uso interno) en `citas/show.blade.php`, `clientes/show.blade.php` y `productos/form.blade.php`.
+- [x] Verificar sintaxis PHP/JS/Blade, HTML/CSS, HTTP 200 (4 roles) y `INLINE_JS_OK`; actualizar `HANDOFF.md`.
 
 ---
 
 ## Último estado verificado
+
+- **Paridad interactiva real con `/citas/create` (componentes reutilizables) en `/ventas/tpv`, `/citas/{id}`, `/clientes/{id}` y `/productos/create|edit`:**
+  - **Componentes globales (`public/css/app.css?v=22`, `public/js/app.js?v=20`, `resources/views/layouts/app.blade.php`):**
+    - `SpaUI.initClientPicker(opts)`: buscador desplegable de clientes sin tildes (nombre/teléfono/correo), navegación por teclado (`↑/↓/Enter/Esc`), conteo vivo, tarjeta seleccionada con iniciales, botones `Cambiar` / `Quitar`, banner de alergias/contraindicaciones y toast en `.spa-topbar`.
+    - `.spa-pill-group` / `.spa-radio-pill` + `SpaUI.initRadioPillToggle(selector)`: pills de sucursal con color dot y checkmark (desmarcables al volver a pulsar).
+    - `.spa-mini-fab` + `.spa-mini-fab-cnt`: mini flotante circular con contador animado.
+    - `SpaUI.initFloatNav(selector)` (declarativo vía `data-spa-float-nav`): barra flotante de pasos/secciones con círculos numerados, scroll-spy activo y auto-ocultado cuando Air Datepicker o ClockPicker están abiertos.
+  - **`/ventas/tpv` (`app/Http/Controllers/VentaController.php` + `resources/views/ventas/tpv.blade.php`):**
+    - Client picker idéntico a `/citas/create` (cargando `email` y `alergias`, con enlace rápido `+ Nuevo cliente`, `Cambiar`, `Quitar` a *Cliente eventual* y bloqueo limpio si viene de una `cita_id`).
+    - Sucursal de venta/stock como pills de color (fallback `<select>` si `> 6`).
+    - `#tpv-float-nav` (`1 Catálogo` → `2 Cliente` → `3 Carrito`) sobre `.tpv-mobile-bar` en `< 992px` con puntos verdes `.is-done`, y `#tpv-mini-cart` circular en escritorio (`>= 992px`) con pop animado al agregar ítems.
+  - **`/citas/{id}` (`resources/views/citas/show.blade.php`):** `#cita-show-float-nav` en `< 992px` (`1 Cita`, `2 Servicios`, `3 Uso int.`, `4 Clínico`) y pills de sucursal con color desmarcables en el modal Reprogramar.
+  - **`/clientes/{id}` (`resources/views/clientes/show.blade.php`):** `#cli-show-float-nav` en `< 992px` (`1 Perfil`, `2 Clínico`, `3 Citas`) y botón `Hoy` alineado a `Fecha *` en el modal de historial clínico.
+  - **`/productos/create` y `/productos/{id}/edit` (`resources/views/productos/form.blade.php`):** `#pf-float-nav` (`1 Datos`, `2 Precios`, `3 Stock`, `4 Estado`).
+  - **Verificación OK:** `php -l VentaController.php`, `node --check public/js/app.js`, `view:cache && view:clear`, HTTP 200 en `/ventas/tpv`, `/ventas/tpv?cita_id=46`, `/citas/46`, `/clientes/1`, `/productos/create`, `/productos/1/edit` y `/citas/create`, `14/14` asserts HTML/JS en `YES`, `INLINE_JS_OK=10/10` (`vm.Script`).
 
 - **Patrones de `/citas/create` extendidos al resto del sistema:**
   - **Commit previo creado:** `25b81a7` en `main` (`Mejora UX en /citas/create, roles de agenda, inicio en citas y cierre de caja`). `git push origin main` quedó detenido esperando credenciales HTTPS (`Username for 'https://github.com':`); pendiente de ejecutar por el usuario desde su terminal.

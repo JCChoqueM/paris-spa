@@ -61,7 +61,7 @@
 
 <div class="row g-3">
     {{-- Tarjeta de cliente --}}
-    <div class="col-12 col-lg-4">
+    <div class="col-12 col-lg-4" id="sec-cli-perfil">
         <div class="spa-card text-center" style="background:linear-gradient(135deg, var(--spa-secondary), var(--spa-primary-dark));color:#fff;border:none">
             <div style="width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:2.2rem;margin:0 auto 1rem">
                 {{ strtoupper(substr($cliente->nombre, 0, 1)) }}
@@ -242,7 +242,7 @@
             @endif
         </div>
 
-        <div class="spa-card">
+        <div class="spa-card" id="sec-cli-citas">
             <h5 style="color:var(--spa-secondary)"><i class="bi bi-calendar-week"></i> Historial de citas</h5>
             @if($cliente->citas->isEmpty())
                 <p class="text-spa-muted">Sin citas registradas.</p>
@@ -282,6 +282,18 @@
     </div>
 </div>
 
+<nav class="spa-float-nav d-lg-none" id="cli-show-float-nav" data-spa-float-nav>
+    <button type="button" class="spa-float-step is-active" data-spa-jump="#sec-cli-perfil">
+        <span class="num">1</span> Perfil
+    </button>
+    <button type="button" class="spa-float-step" data-spa-jump="#historial-clinico">
+        <span class="num">2</span> Clínico
+    </button>
+    <button type="button" class="spa-float-step" data-spa-jump="#sec-cli-citas">
+        <span class="num">3</span> Citas
+    </button>
+</nav>
+
 @if($puedeRegistrarHistorial)
 {{-- Modal registrar / editar historial clínico --}}
 <div class="modal fade" id="modalHistorial" tabindex="-1">
@@ -296,9 +308,14 @@
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-12 col-md-4">
-                        <label class="form-label">Fecha *</label>
+                        <div class="spa-label-row">
+                            <label class="form-label mb-0" for="hcFechaVis">Fecha *</label>
+                            <button type="button" class="spa-btn-ahora" data-spa-ahora-fecha="#hcFecha" title="Poner la fecha de hoy">
+                                <i class="bi bi-calendar-check"></i> Hoy
+                            </button>
+                        </div>
                         <div class="input-group spa-datepicker" id="hcFechaWrap">
-                            <input type="text" class="form-control air-datepicker-input" readonly required placeholder="dd/mm/aaaa" value="{{ now()->format('d/m/Y') }}">
+                            <input type="text" id="hcFechaVis" class="form-control air-datepicker-input" readonly required placeholder="dd/mm/aaaa" value="{{ now()->format('d/m/Y') }}">
                             <input type="hidden" name="fecha" id="hcFecha" value="{{ now()->format('Y-m-d') }}">
                             <span class="input-group-text input-group-addon"><i class="bi bi-calendar3"></i></span>
                         </div>

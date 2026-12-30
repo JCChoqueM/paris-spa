@@ -395,7 +395,7 @@
 </a>
 
 {{-- Resumen principal --}}
-<section class="cita-hero" style="--hero-accent: {{ $actualMeta['var'] }}">
+<section class="cita-hero" id="sec-cita-hero" style="--hero-accent: {{ $actualMeta['var'] }}">
     <div class="cita-hero-top">
         <div style="min-width:0;flex:1">
             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -528,7 +528,7 @@
 <div class="row g-3">
     {{-- Columna principal: Servicios, Notas e Historial --}}
     <div class="col-12 col-lg-7">
-        <div class="spa-card">
+        <div class="spa-card" id="sec-cita-servicios">
             <h5 class="cita-section-title">
                 <i class="bi bi-flower2"></i> Servicios
                 <span class="cita-count-chip ms-auto">{{ $cita->servicios->count() }}</span>
@@ -673,7 +673,7 @@
 
         {{-- Acceso rápido al historial clínico vinculado a esta cita --}}
         @if($cita->cliente)
-            <div class="spa-card">
+            <div class="spa-card" id="sec-cita-clinico">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                     <h5 class="cita-section-title mb-0"><i class="bi bi-clipboard2-pulse"></i> Historial clínico</h5>
                     @if($puedeCambiarEstado)
@@ -884,6 +884,30 @@
     </div>
 @endif
 
+<nav class="spa-float-nav d-lg-none" id="cita-show-float-nav" data-spa-float-nav>
+    <button type="button" class="spa-float-step is-active" data-spa-jump="#sec-cita-hero">
+        <span class="num">1</span> Cita
+    </button>
+    <button type="button" class="spa-float-step" data-spa-jump="#sec-cita-servicios">
+        <span class="num">2</span> Servicios
+    </button>
+    <button type="button" class="spa-float-step" data-spa-jump="#productos-uso-interno">
+        <span class="num">3</span> Uso int.
+    </button>
+    @if($cita->cliente)
+        <button type="button" class="spa-float-step" data-spa-jump="#sec-cita-clinico">
+            <span class="num">4</span> Clínico
+        </button>
+    @endif
+</nav>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.SpaUI && typeof window.SpaUI.initRadioPillToggle === 'function') {
+            window.SpaUI.initRadioPillToggle('#modalReprogramar input[name="cabina_id"]');
+        }
+    });
+</script>
+
 @if($puedeAgendar && !in_array($cita->estado, ['cancelada', 'no_show', 'realizada'], true))
 <div class="modal fade" id="modalReprogramar" tabindex="-1" aria-labelledby="modalReprogramarLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -945,12 +969,24 @@
                     </div>
                     <div class="col-12">
                         <label class="form-label"><i class="bi bi-building text-spa-primary"></i> Sucursal</label>
-                        <select name="cabina_id" class="form-select">
-                            <option value="">— Sin asignar —</option>
-                            @foreach($cabinas as $cab)
-                                <option value="{{ $cab->id }}" {{ (string) old('cabina_id', $cita->cabina_id) === (string) $cab->id ? 'selected' : '' }}>{{ $cab->nombre }}</option>
-                            @endforeach
-                        </select>
+                        @if($cabinas->count() <= 6)
+                            <div class="spa-pill-group">
+                                @foreach($cabinas as $cab)
+                                    @php $cc = $cab->color ?: '#7a3d5e'; @endphp
+                                    <label class="spa-radio-pill" style="--pill-color: {{ $cc }}">
+                                        <input type="radio" name="cabina_id" value="{{ $cab->id }}" {{ (string) old('cabina_id', $cita->cabina_id) === (string) $cab->id ? 'checked' : '' }}>
+                                        <span><span class="spa-branch-dot" style="--branch-color: {{ $cc }}"></span>{{ $cab->nombre }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @else
+                            <select name="cabina_id" class="form-select">
+                                <option value="">— Sin asignar —</option>
+                                @foreach($cabinas as $cab)
+                                    <option value="{{ $cab->id }}" {{ (string) old('cabina_id', $cita->cabina_id) === (string) $cab->id ? 'selected' : '' }}>{{ $cab->nombre }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                     </div>
                     <div class="col-12">
                         <label class="form-label">Motivo (opcional)</label>

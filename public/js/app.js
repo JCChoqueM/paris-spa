@@ -480,6 +480,329 @@
         filtrar();
     }
 
+    // ===== Client Picker reutilizable (idéntico a /citas/create) =====
+    function inicialesPersona(nombre) {
+        const parts = String(nombre || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return '—';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function initClientPicker(opts = {}) {
+        const root = typeof opts.root === 'string' ? document.querySelector(opts.root) : opts.root;
+        if (!root) return null;
+
+        const clientes = Array.isArray(opts.clientes) ? opts.clientes : [];
+        const hiddenInput = root.querySelector('[data-cp-input]');
+        const searchArea = root.querySelector('[data-cp-search-area]');
+        const searchInput = root.querySelector('[data-cp-search]');
+        const clearBtn = root.querySelector('[data-cp-clear]');
+        const dropdown = root.querySelector('[data-cp-dropdown]');
+        const ddCount = root.querySelector('[data-cp-count]');
+        const ddList = root.querySelector('[data-cp-list]');
+        const selCard = root.querySelector('[data-cp-selected]');
+        const selAvatar = root.querySelector('[data-cp-avatar]');
+        const selName = root.querySelector('[data-cp-name]');
+        const selMeta = root.querySelector('[data-cp-meta]');
+        const changeBtn = root.querySelector('[data-cp-change]');
+        const removeBtn = root.querySelector('[data-cp-remove]');
+        const allergyNote = root.querySelector('[data-cp-allergy]');
+        const allergyText = root.querySelector('[data-cp-allergy-text]');
+        const locked = Boolean(opts.locked);
+        const allowEmpty = opts.allowEmpty !== false;
+        const onSelect = typeof opts.onSelect === 'function' ? opts.onSelect : null;
+
+        const map = new Map();
+        clientes.forEach((c) => map.set(String(c.id), c));
+
+        let filtered = [];
+        let activeIdx = -1;
+        let isOpen = false;
+
+        function setDropdownOpen(open) {
+            if (locked || !dropdown || !searchInput) return;
+            isOpen = open;
+            dropdown.classList.toggle('d-none', !open);
+            searchInput.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (clearBtn) {
+                clearBtn.classList.toggle('d-none', !open && searchInput.value.trim() === '');
+            }
+        }
+
+        function renderOptions() {
+            if (!ddList) return;
+            const q = normalizarTexto(searchInput ? searchInput.value : '');
+            filtered = clientes.filter((c) => {
+                if (!q) return true;
+                const hay = normalizarTexto(`${c.nombre || ''} ${c.telefono || ''} ${c.email || ''}`);
+                return hay.includes(q);
+            });
+            if (ddCount) {
+                ddCount.textContent = filtered.length === 1 ? '1 cliente' : `${filtered.length} clientes`;
+            }
+            ddList.innerHTML = '';
+            const currentId = hiddenInput ? String(hiddenInput.value || '') : '';
+
+            if (filtered.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'spa-client-empty';
+                empty.textContent = q ? 'Sin clientes que coincidan.' : 'No hay clientes registrados.';
+                ddList.appendChild(empty);
+                activeIdx = -1;
+                return;
+            }
+
+            const slice = filtered.slice(0, 60);
+            slice.forEach((c, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'spa-client-opt';
+                if (String(c.id) === currentId) btn.classList.add('is-selected');
+                if (idx === activeIdx) btn.classList.add('is-active');
+                btn.setAttribute('role', 'option');
+
+                const av = document.createElement('span');
+                av.className = 'spa-client-avatar';
+                av.textContent = inicialesPersona(c.nombre);
+
+                const main = document.createElement('div');
+                main.className = 'spa-client-opt-main';
+                const nm = document.createElement('div');
+                nm.className = 'spa-client-opt-name';
+                nm.textContent = c.nombre || '—';
+                const meta = document.createElement('div');
+                meta.className = 'spa-client-opt-meta';
+                const parts = [];
+                if (c.telefono) parts.push(c.telefono);
+                if (c.email) parts.push(c.email);
+                if (c.alergias) parts.push('⚠ Alergias');
+                meta.textContent = parts.join(' · ') || 'Sin datos de contacto';
+                main.appendChild(nm);
+                main.appendChild(meta);
+
+                btn.appendChild(av);
+                btn.appendChild(main);
+                btn.addEventListener('click', () => selectClient(c, true));
+                ddList.appendChild(btn);
+            });
+        }
+
+        function updateAllergy(cliente) {
+            if (!allergyNote) return;
+            const txt = cliente && cliente.alergias ? String(cliente.alergias).trim() : '';
+            if (txt) {
+                if (allergyText) allergyText.textContent = txt;
+                allergyNote.classList.remove('d-none');
+            } else {
+                allergyNote.classList.add('d-none');
+            }
+        }
+
+        function showSelectedCard(cliente) {
+            if (!selCard) return;
+            if (!cliente) {
+                selCard.classList.add('d-none');
+                if (searchArea && !locked) searchArea.classList.remove('d-none');
+                updateAllergy(null);
+                return;
+            }
+            if (selAvatar) selAvatar.textContent = inicialesPersona(cliente.nombre);
+            if (selName) selName.textContent = cliente.nombre || '—';
+            if (selMeta) {
+                selMeta.innerHTML = '';
+                const parts = [];
+                if (cliente.telefono) parts.push(cliente.telefono);
+                if (cliente.email) parts.push(cliente.email);
+                (parts.length ? parts : ['Cliente registrado']).forEach((p) => {
+                    const s = document.createElement('span');
+                    s.textContent = p;
+                    selMeta.appendChild(s);
+                });
+            }
+            selCard.classList.remove('d-none');
+            if (searchArea) searchArea.classList.add('d-none');
+            updateAllergy(cliente);
+        }
+
+        function selectClient(cliente, notify = false) {
+            if (hiddenInput) {
+                hiddenInput.value = cliente ? String(cliente.id) : '';
+                hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            showSelectedCard(cliente);
+            setDropdownOpen(false);
+            if (searchInput) searchInput.value = '';
+            activeIdx = -1;
+            if (notify && cliente) {
+                toast(`Cliente: ${cliente.nombre}`, 'client', 2200);
+            }
+            if (onSelect) onSelect(cliente);
+        }
+
+        if (searchInput && !locked) {
+            searchInput.addEventListener('focus', () => {
+                renderOptions();
+                setDropdownOpen(true);
+            });
+            searchInput.addEventListener('input', () => {
+                activeIdx = -1;
+                renderOptions();
+                setDropdownOpen(true);
+            });
+            searchInput.addEventListener('keydown', (e) => {
+                const max = Math.min(filtered.length, 60);
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (!isOpen) { renderOptions(); setDropdownOpen(true); }
+                    if (max > 0) {
+                        activeIdx = (activeIdx + 1) % max;
+                        renderOptions();
+                        ddList?.querySelectorAll('.spa-client-opt')[activeIdx]?.scrollIntoView({ block: 'nearest' });
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (max > 0) {
+                        activeIdx = activeIdx <= 0 ? max - 1 : activeIdx - 1;
+                        renderOptions();
+                        ddList?.querySelectorAll('.spa-client-opt')[activeIdx]?.scrollIntoView({ block: 'nearest' });
+                    }
+                } else if (e.key === 'Enter' && isOpen && activeIdx >= 0 && filtered[activeIdx]) {
+                    e.preventDefault();
+                    selectClient(filtered[activeIdx], true);
+                } else if (e.key === 'Escape') {
+                    setDropdownOpen(false);
+                    searchInput.blur();
+                }
+            });
+        }
+
+        if (clearBtn && searchInput && !locked) {
+            clearBtn.addEventListener('click', () => {
+                if (searchInput.value.trim() !== '') {
+                    searchInput.value = '';
+                    activeIdx = -1;
+                    renderOptions();
+                    searchInput.focus();
+                } else {
+                    setDropdownOpen(false);
+                    searchInput.blur();
+                }
+            });
+        }
+
+        if (changeBtn && !locked) {
+            changeBtn.addEventListener('click', () => {
+                if (selCard) selCard.classList.add('d-none');
+                if (searchArea) searchArea.classList.remove('d-none');
+                if (searchInput) {
+                    searchInput.value = '';
+                    renderOptions();
+                    setDropdownOpen(true);
+                    searchInput.focus();
+                }
+            });
+        }
+
+        if (removeBtn && !locked && allowEmpty) {
+            removeBtn.addEventListener('click', () => {
+                selectClient(null, false);
+                toast('Cliente eventual', 'info', 1600);
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (isOpen && !root.contains(e.target)) {
+                setDropdownOpen(false);
+            }
+        });
+
+        // Estado inicial
+        const initialId = hiddenInput ? String(hiddenInput.value || '') : '';
+        if (initialId && map.has(initialId)) {
+            showSelectedCard(map.get(initialId));
+        } else {
+            showSelectedCard(null);
+        }
+
+        return {
+            selectById: (id, notify = false) => selectClient(id ? map.get(String(id)) || null : null, notify),
+            getSelected: () => (hiddenInput && hiddenInput.value ? map.get(String(hiddenInput.value)) || null : null),
+        };
+    }
+
+    // ===== Barra flotante de navegación de secciones (scroll-spy + hide con pickers) =====
+    function initFloatNav(navSelector, extraHideSelectors = []) {
+        const nav = typeof navSelector === 'string' ? document.querySelector(navSelector) : navSelector;
+        if (!nav) return null;
+
+        const buttons = Array.from(nav.querySelectorAll('[data-spa-jump]'));
+        const extraEls = extraHideSelectors.map((s) => document.querySelector(s)).filter(Boolean);
+
+        function pickerAbierto() {
+            const adpOpen = document.querySelector('.air-datepicker.-active-');
+            const cpOpen = Array.from(document.querySelectorAll('.clockpicker-popover')).some(
+                (el) => window.getComputedStyle(el).display !== 'none'
+            );
+            return Boolean(adpOpen || cpOpen);
+        }
+
+        function sync() {
+            const hide = pickerAbierto();
+            nav.classList.toggle('is-hidden', hide);
+            extraEls.forEach((el) => el.classList.toggle('is-hidden', hide));
+
+            const tb = document.querySelector('.spa-topbar');
+            const probeY = (tb ? tb.getBoundingClientRect().height : 50) + 110;
+            let activeIdx = 0;
+            buttons.forEach((btn, idx) => {
+                const target = document.querySelector(btn.dataset.spaJump || '');
+                if (target && target.getBoundingClientRect().top <= probeY) {
+                    activeIdx = idx;
+                }
+            });
+            buttons.forEach((btn, idx) => {
+                btn.classList.toggle('is-active', idx === activeIdx);
+            });
+        }
+
+        let raf = null;
+        const schedule = () => {
+            if (!raf) raf = requestAnimationFrame(() => { raf = null; sync(); });
+        };
+
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule, { passive: true });
+        document.addEventListener('click', () => {
+            setTimeout(schedule, 80);
+            setTimeout(schedule, 260);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') setTimeout(schedule, 220);
+        });
+        if (window.jQuery) {
+            window.jQuery('.clockpicker').on('clockpicker.afterShow clockpicker.afterHide clockpicker.afterDone', schedule);
+        }
+        sync();
+        return { sync };
+    }
+
+    // ===== Radio pills desmarcables al volver a pulsar =====
+    function initRadioPillToggle(selector) {
+        document.querySelectorAll(selector).forEach((radio) => {
+            let wasChecked = false;
+            const mark = () => { wasChecked = radio.checked; };
+            radio.addEventListener('pointerdown', mark);
+            const lbl = radio.closest('label');
+            if (lbl) lbl.addEventListener('pointerdown', mark);
+            radio.addEventListener('click', () => {
+                if (wasChecked) {
+                    radio.checked = false;
+                    radio.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        });
+    }
+
     window.SpaUI = {
         formatearDuracion,
         normalizarTexto,
@@ -488,7 +811,16 @@
         resaltar,
         usarFechaHoraActual,
         initBuscadorRapido,
+        initClientPicker,
+        initFloatNav,
+        initRadioPillToggle,
     };
+
+    // Inicializar barras flotantes declarativas
+    document.querySelectorAll('[data-spa-float-nav]').forEach((nav) => {
+        const extra = nav.dataset.spaExtraHide ? nav.dataset.spaExtraHide.split(',').map((s) => s.trim()) : [];
+        initFloatNav(nav, extra);
+    });
 
     // Inicializar flashes de sesión como toast pill en la altura del header
     const flashEl = document.getElementById('spa-flash-data');

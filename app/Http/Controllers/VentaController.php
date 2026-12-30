@@ -91,7 +91,7 @@ class VentaController extends Controller
             'productos'         => Producto::activos()->paraVenta()->with('stocks')->orderBy('nombre')->get(),
             'sucursales'        => $sucursales,
             'sucursalDefaultId' => $sucursalDefaultId ? (int) $sucursalDefaultId : null,
-            'clientes'          => Cliente::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'apellido', 'telefono']),
+            'clientes'          => Cliente::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'apellido', 'telefono', 'email', 'alergias']),
             'profesionales'     => User::where('rol', 'profesional')->where('activo', true)->orderBy('name')->get(['id', 'name']),
             'citaCobro'         => $citaCobro,
             'itemsIniciales'    => $itemsIniciales,

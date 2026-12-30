@@ -794,7 +794,7 @@
             grid-template-columns: 1fr;
             height: auto;
             min-height: 0;
-            padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+            padding-bottom: calc(126px + env(safe-area-inset-bottom, 0px));
         }
         .tpv-catalog {
             position: static;
@@ -878,7 +878,7 @@
 @php $sim = $configImpuesto['simbolo']; @endphp
 <div class="tpv-grid">
     {{-- Catálogo --}}
-    <div class="spa-card tpv-catalog">
+    <div class="spa-card tpv-catalog" id="tpv-catalogo">
         <div class="spa-card-header flex-wrap gap-2">
             <h3><i class="bi bi-cash-stack text-spa-primary"></i> Punto de Venta</h3>
             <a href="{{ route('ventas.index') }}" class="btn btn-sm btn-spa-secondary"><i class="bi bi-receipt"></i> Historial</a>
@@ -965,7 +965,7 @@
     </div>
 
     {{-- Carrito --}}
-    <div class="tpv-cart-col">
+    <div class="tpv-cart-col" id="tpv-carrito">
         <form method="POST" action="{{ route('ventas.store') }}" id="formVenta">
             @csrf
             @if(!empty($citaCobro))
@@ -999,32 +999,108 @@
                     </div>
 
                     @if($sucursales->isNotEmpty())
-                        <div class="mb-2">
-                            <div class="input-group input-group-sm">
-                                <span class="input-group-text" title="Sucursal de venta y stock"><i class="bi bi-building text-spa-primary"></i></span>
-                                <select name="cabina_id" id="cabina_id" class="form-select form-select-sm" onchange="cambiarSucursalTPV()">
-                                    @foreach($sucursales as $s)
-                                        <option value="{{ $s->id }}" {{ (int) $sucursalDefaultId === (int) $s->id ? 'selected' : '' }}>
-                                            Sucursal: {{ $s->nombre }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                        <div class="mb-2" id="tpv-sucursal-box">
+                            <div class="spa-label-row" style="min-height:18px;margin-bottom:.25rem">
+                                <label class="form-label mb-0" style="font-size:.76rem">
+                                    <i class="bi bi-building text-spa-primary"></i> Sucursal (stock)
+                                </label>
                             </div>
+                            @if($sucursales->count() <= 6)
+                                <div class="spa-pill-group">
+                                    @foreach($sucursales as $s)
+                                        @php $sc = $s->color ?: '#7a3d5e'; @endphp
+                                        <label class="spa-radio-pill" style="--pill-color: {{ $sc }}">
+                                            <input type="radio" name="cabina_id" value="{{ $s->id }}"
+                                                   data-nombre="{{ $s->nombre }}"
+                                                   {{ (int) $sucursalDefaultId === (int) $s->id ? 'checked' : '' }}
+                                                   onchange="cambiarSucursalTPV()">
+                                            <span><span class="spa-branch-dot" style="--branch-color: {{ $sc }}"></span>{{ $s->nombre }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text" title="Sucursal de venta y stock"><i class="bi bi-building text-spa-primary"></i></span>
+                                    <select name="cabina_id" id="cabina_id" class="form-select form-select-sm" onchange="cambiarSucursalTPV()">
+                                        @foreach($sucursales as $s)
+                                            <option value="{{ $s->id }}" {{ (int) $sucursalDefaultId === (int) $s->id ? 'selected' : '' }}>
+                                                Sucursal: {{ $s->nombre }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
                         </div>
                     @endif
 
-                    <div class="mb-1">
-                        @php $clientePreseleccionado = old('cliente_id', $citaCobro?->cliente_id); @endphp
-                        <select name="cliente_id" id="cliente_id" class="form-select form-select-sm" {{ !empty($citaCobro) ? 'disabled' : '' }} onchange="ocultarError()">
-                            <option value="">— Cliente eventual —</option>
-                            @foreach($clientes as $cl)
-                                <option value="{{ $cl->id }}" {{ (string) $clientePreseleccionado === (string) $cl->id ? 'selected' : '' }}>
-                                    {{ $cl->nombre }} {{ $cl->apellido }}
-                                </option>
-                            @endforeach
-                        </select>
+                    <div class="mb-2" id="tpv-cliente-box">
+                        @php
+                            $clientePreseleccionado = old('cliente_id', $citaCobro?->cliente_id);
+                            $tpvClientesJson = $clientes->map(fn ($cl) => [
+                                'id'       => (int) $cl->id,
+                                'nombre'   => trim($cl->nombre . ' ' . $cl->apellido),
+                                'telefono' => $cl->telefono ?? '',
+                                'email'    => $cl->email ?? '',
+                                'alergias' => $cl->alergias ?? '',
+                            ])->values();
+                        @endphp
+                        <div class="spa-label-row" style="min-height:18px;margin-bottom:.25rem">
+                            <label class="form-label mb-0" style="font-size:.76rem">
+                                <i class="bi bi-person text-spa-primary"></i> Cliente
+                            </label>
+                            @if(empty($citaCobro))
+                                <a href="{{ route('clientes.create') }}" class="text-decoration-none" style="font-size:.72rem;font-weight:700;color:var(--spa-primary-dark)">
+                                    <i class="bi bi-person-plus"></i> Nuevo cliente
+                                </a>
+                            @endif
+                        </div>
+                        <div class="spa-client-wrap" id="tpv-client-picker">
+                            <input type="hidden" name="cliente_id" id="cliente_id" data-cp-input value="{{ $clientePreseleccionado }}">
+
+                            <div class="spa-client-selected d-none" data-cp-selected>
+                                <div class="spa-client-avatar" data-cp-avatar>—</div>
+                                <div class="spa-client-selected-main">
+                                    <div class="spa-client-selected-name" data-cp-name>—</div>
+                                    <div class="spa-client-selected-meta" data-cp-meta></div>
+                                </div>
+                                @if(empty($citaCobro))
+                                    <div class="d-flex gap-1 flex-shrink-0">
+                                        <button type="button" class="btn btn-spa-secondary btn-sm py-1 px-2" style="font-size:.72rem" data-cp-change title="Cambiar cliente">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" style="font-size:.72rem" data-cp-remove title="Dejar como cliente eventual">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
+                                @else
+                                    <span class="spa-badge" style="font-size:.66rem"><i class="bi bi-lock"></i> Cita</span>
+                                @endif
+                            </div>
+
+                            <div data-cp-search-area class="{{ !empty($citaCobro) ? 'd-none' : '' }}">
+                                <div class="spa-search-box">
+                                    <i class="bi bi-search spa-search-ico"></i>
+                                    <input type="text" class="form-control form-control-sm" autocomplete="off"
+                                           placeholder="Buscar cliente o dejar eventual..."
+                                           data-cp-search role="combobox" aria-expanded="false" aria-autocomplete="list">
+                                    <button type="button" class="spa-search-clear d-none" data-cp-clear aria-label="Limpiar búsqueda">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+                                <div class="spa-client-dropdown d-none" data-cp-dropdown role="listbox">
+                                    <div class="spa-client-dd-head">
+                                        <span data-cp-count>Clientes</span>
+                                    </div>
+                                    <div class="spa-client-dd-list" data-cp-list></div>
+                                </div>
+                            </div>
+
+                            <div class="spa-allergy-note d-none" data-cp-allergy>
+                                <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+                                <div><strong>Alergias / contraindicaciones:</strong> <span data-cp-allergy-text></span></div>
+                            </div>
+                        </div>
                         @if(!empty($citaCobro))
-                            <input type="hidden" name="cliente_id" value="{{ $citaCobro->cliente_id }}">
                             <small class="text-spa-muted d-block mt-1" style="font-size:.7rem"><i class="bi bi-lock"></i> Cliente fijado según la cita #{{ $citaCobro->id }}.</small>
                         @endif
                     </div>
@@ -1126,6 +1202,25 @@
         </form>
     </div>
 </div>
+
+{{-- Barra flotante de pasos en móvil/tablet (sobre .tpv-mobile-bar) --}}
+<nav class="spa-float-nav d-lg-none" id="tpv-float-nav" data-spa-float-nav style="bottom: calc(68px + env(safe-area-inset-bottom, 0px) + var(--spa-kb-gap, 0px))">
+    <button type="button" class="spa-float-step is-active" data-spa-jump="#tpv-catalogo">
+        <span class="num">1</span> Catálogo
+    </button>
+    <button type="button" class="spa-float-step" id="tpv-step-cliente" data-spa-jump="#tpv-cliente-box">
+        <span class="num">2</span> Cliente
+    </button>
+    <button type="button" class="spa-float-step" id="tpv-step-carrito" data-spa-jump="#cart-scroll-body">
+        <span class="num">3</span> Carrito
+    </button>
+</nav>
+
+{{-- Mini botón flotante circular en escritorio (equivalente a #cf-mini-sel) --}}
+<button type="button" class="spa-mini-fab d-none d-lg-inline-flex" id="tpv-mini-cart" data-spa-jump="#tpv-carrito" title="Ir al carrito (0)" aria-label="Ir al carrito (0)">
+    <i class="bi bi-cart3"></i>
+    <span class="spa-mini-fab-cnt" id="tpv-mini-cnt">0</span>
+</button>
 
 {{-- Barra fija inferior en móvil/tablet para cobrar sin scroll --}}
 <div class="tpv-mobile-bar">
@@ -1254,11 +1349,15 @@
     }
 
     function sucursalSeleccionadaId() {
+        const radio = document.querySelector('input[name="cabina_id"]:checked');
+        if (radio) return String(radio.value);
         const sel = document.getElementById('cabina_id');
         return sel ? String(sel.value) : '';
     }
 
     function sucursalSeleccionadaNombre() {
+        const radio = document.querySelector('input[name="cabina_id"]:checked');
+        if (radio) return radio.dataset.nombre || 'la sucursal';
         const sel = document.getElementById('cabina_id');
         if (!sel || sel.selectedIndex < 0) return 'la sucursal';
         return sel.options[sel.selectedIndex].text.replace(/^Sucursal:\s*/i, '');
@@ -1457,6 +1556,19 @@
         const mobBtn = document.getElementById('btnCobrarMobile');
         if (mobCont) mobCont.textContent = totalUnidades;
         if (mobBtn) mobBtn.disabled = totalUnidades === 0;
+        const miniCart = document.getElementById('tpv-mini-cart');
+        const miniCnt = document.getElementById('tpv-mini-cnt');
+        if (miniCnt) miniCnt.textContent = totalUnidades;
+        if (miniCart) {
+            miniCart.classList.toggle('has-items', totalUnidades > 0);
+            miniCart.setAttribute('title', `Ir al carrito (${totalUnidades})`);
+            miniCart.setAttribute('aria-label', `Ir al carrito (${totalUnidades})`);
+            if (totalUnidades > 0) {
+                miniCart.classList.add('is-pop');
+                setTimeout(() => miniCart.classList.remove('is-pop'), 220);
+            }
+        }
+        syncTpvSteps();
 
         sincronizarBadgesCatalogo();
         calcular();
@@ -1798,8 +1910,33 @@
         }
     });
 
+    const TPV_CLIENTES = @json($tpvClientesJson);
+    const TPV_CLIENTE_LOCKED = @json(!empty($citaCobro));
+
+    function syncTpvSteps() {
+        const stepCli = document.getElementById('tpv-step-cliente');
+        const stepCar = document.getElementById('tpv-step-carrito');
+        const cliInput = document.getElementById('cliente_id');
+        if (stepCli) stepCli.classList.toggle('is-done', Boolean(cliInput && cliInput.value));
+        if (stepCar) stepCar.classList.toggle('is-done', carrito.length > 0);
+    }
+
+    if (window.SpaUI && typeof window.SpaUI.initClientPicker === 'function') {
+        window.SpaUI.initClientPicker({
+            root: '#tpv-client-picker',
+            clientes: TPV_CLIENTES,
+            locked: TPV_CLIENTE_LOCKED,
+            allowEmpty: true,
+            onSelect: () => {
+                ocultarError();
+                syncTpvSteps();
+            },
+        });
+    }
+
     actualizarTarjetasStock();
     togglePagoMixto();
+    syncTpvSteps();
     if (carrito.length > 0) {
         render();
     }
