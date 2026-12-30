@@ -13,7 +13,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('vendor/clockpicker/bootstrap4-clockpicker.min.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/air-datepicker/air-datepicker.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}?v=20" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v=21" rel="stylesheet">
 
     @if($configEmpresa)
         <style>
@@ -36,17 +36,11 @@
             @include('layouts.partials.topbar')
 
             <div class="spa-content">
-                @if(session('success'))
-                    <div class="alert alert-success" data-autohide>
-                        <i class="bi bi-check-circle-fill"></i>
-                        <div>{{ session('success') }}</div>
-                    </div>
-                @endif
-                @if(session('error'))
-                    <div class="alert alert-danger" data-autohide>
-                        <i class="bi bi-exclamation-triangle-fill"></i>
-                        <div>{{ session('error') }}</div>
-                    </div>
+                @if(session('success') || session('error'))
+                    <div id="spa-flash-data"
+                         data-success="{{ session('success') ?? '' }}"
+                         data-error="{{ session('error') ?? '' }}"
+                         hidden></div>
                 @endif
                 @if($errors->any())
                     <div class="alert alert-danger">
@@ -70,12 +64,17 @@
         </main>
     </div>
 
+    <div class="spa-toast" id="spa-toast" role="status" aria-live="polite" aria-atomic="true">
+        <i class="bi bi-check-circle-fill" id="spa-toast-icon"></i>
+        <span id="spa-toast-text"></span>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ asset('vendor/jquery/jquery-3.7.1.min.js') }}"></script>
     <script src="{{ asset('vendor/clockpicker/bootstrap4-clockpicker.min.js') }}"></script>
     <script src="{{ asset('vendor/air-datepicker/air-datepicker.js') }}"></script>
     <script src="{{ asset('vendor/air-datepicker/locale/es.js') }}"></script>
-    <script src="{{ asset('js/app.js') }}?v=18"></script>
+    <script src="{{ asset('js/app.js') }}?v=19"></script>
     @stack('scripts')
 </body>
 </html>

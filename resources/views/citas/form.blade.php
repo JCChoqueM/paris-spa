@@ -2703,7 +2703,7 @@
             meta.className = 'cf-trat-card-meta';
             const dur = document.createElement('span');
             dur.innerHTML = '<i class="bi bi-clock"></i> ';
-            dur.appendChild(document.createTextNode(`${t.duracion_min} min`));
+            dur.appendChild(document.createTextNode(formatearDuracion(t.duracion_min)));
             meta.appendChild(dur);
 
             const cat = document.createElement('span');
@@ -2810,7 +2810,7 @@
 
             const meta = document.createElement('div');
             meta.className = 'cf-sel-item-meta';
-            meta.textContent = `${t.duracion_min * qty} min${qty > 1 ? ` (${qty} × ${t.duracion_min} min)` : ''} · ${SIM} ${t.precio.toFixed(2)} c/u`;
+            meta.textContent = `${formatearDuracion(t.duracion_min * qty)}${qty > 1 ? ` (${qty} × ${formatearDuracion(t.duracion_min)})` : ''} · ${SIM} ${t.precio.toFixed(2)} c/u`;
 
             main.appendChild(name);
             main.appendChild(meta);

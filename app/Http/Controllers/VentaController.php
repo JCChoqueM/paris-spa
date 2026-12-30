@@ -28,7 +28,7 @@ class VentaController extends Controller
         $desde = $request->get('desde', now()->subDays(30)->format('Y-m-d'));
         $hasta = $request->get('hasta', now()->format('Y-m-d'));
 
-        $ventas = Venta::with(['cliente', 'user', 'pagos'])
+        $ventas = Venta::with(['cliente', 'user', 'cabina', 'pagos'])
             ->whereBetween('fecha', [$desde . ' 00:00:00', $hasta . ' 23:59:59'])
             ->orderByDesc('fecha')
             ->paginate(20)->withQueryString();

@@ -409,7 +409,7 @@
                 <i class="bi bi-clock"></i>
                 <span>{{ \Carbon\Carbon::parse($cita->hora_inicio)->format('H:i') }} – {{ \Carbon\Carbon::parse($cita->hora_fin)->format('H:i') }}</span>
                 @if($duracionTotal > 0)
-                    <span class="text-spa-muted fw-semibold" style="font-size:.82rem">({{ $duracionTotal }} min)</span>
+                    <span class="text-spa-muted fw-semibold" style="font-size:.82rem">({{ \App\Support\Formato::duracion($duracionTotal) }})</span>
                 @endif
             </div>
             <div class="cita-hero-badges">
@@ -541,7 +541,7 @@
                         <div class="cita-service-item">
                             <div>
                                 <div class="cita-service-name">{{ $s->descripcion }}</div>
-                                <div class="cita-service-dur"><i class="bi bi-clock"></i> {{ $s->duracion_min }} min</div>
+                                <div class="cita-service-dur"><i class="bi bi-clock"></i> {{ \App\Support\Formato::duracion($s->duracion_min) }}</div>
                             </div>
                             <div class="cita-service-price">{{ $sim }} {{ number_format($s->precio, 2) }}</div>
                         </div>
@@ -549,7 +549,7 @@
                 </div>
                 <div class="cita-service-summary">
                     <span class="sum-meta">
-                        <i class="bi bi-hourglass-bottom"></i> Duración total: {{ $duracionTotal }} min
+                        <i class="bi bi-hourglass-bottom"></i> Duración total: {{ \App\Support\Formato::duracion($duracionTotal) }}
                     </span>
                     <span class="sum-total">Total: {{ $sim }} {{ number_format($cita->total, 2) }}</span>
                 </div>
@@ -898,14 +898,22 @@
                 </div>
                 <div class="modal-body row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Nueva fecha *</label>
+                        <div class="spa-label-row">
+                            <label class="form-label mb-0" for="rep_fecha_visible">Nueva fecha *</label>
+                            <button type="button" class="spa-btn-ahora"
+                                    data-spa-ahora-fecha="#rep_fecha_iso"
+                                    data-spa-ahora-hora="#rep_hora_inicio"
+                                    title="Completa fecha y hora con hoy y la hora actual (redondeado a 5 min)">
+                                <i class="bi bi-calendar-check"></i> Usar fecha y hora actual
+                            </button>
+                        </div>
                         @php $fechaRep = old('fecha', $cita->fecha->format('Y-m-d')); @endphp
                         <div class="input-group spa-datepicker"
                              data-min-date="today"
                              @if(!empty($configAgenda['dias_laborales'])) data-dias-laborales="{{ implode(',', $configAgenda['dias_laborales']) }}" @endif>
-                            <input type="text" class="form-control air-datepicker-input" required readonly placeholder="dd/mm/aaaa"
+                            <input type="text" id="rep_fecha_visible" class="form-control air-datepicker-input" required readonly placeholder="dd/mm/aaaa"
                                    value="{{ \Carbon\Carbon::parse($fechaRep)->format('d/m/Y') }}">
-                            <input type="hidden" name="fecha" value="{{ $fechaRep }}">
+                            <input type="hidden" name="fecha" id="rep_fecha_iso" value="{{ $fechaRep }}">
                             <span class="input-group-text input-group-addon"><i class="bi bi-calendar3"></i></span>
                         </div>
                         <small class="text-spa-muted" style="font-size:.73rem">
@@ -913,7 +921,9 @@
                         </small>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Nueva hora *</label>
+                        <div class="spa-label-row">
+                            <label class="form-label mb-0" for="rep_hora_inicio">Nueva hora *</label>
+                        </div>
                         @php $horaRep = old('hora_inicio', substr((string) $cita->hora_inicio, 0, 5)); @endphp
                         <div class="input-group clockpicker"
                              @if(empty($configAgenda['sin_horario']) && !empty($configAgenda['hora_apertura']) && !empty($configAgenda['hora_cierre']))

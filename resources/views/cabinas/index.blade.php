@@ -2,7 +2,6 @@
 @section('titulo', 'Sucursales')
 
 @section('contenido')
-@include('layouts.partials.errors')
 
 <div class="spa-card">
     <div class="spa-card-header">
@@ -33,7 +32,11 @@
                 @foreach($cabinas as $c)
                     <tr>
                         <td data-label="Color"><span style="display:inline-block;width:24px;height:24px;border-radius:6px;background:{{ $c->color }};border:1px solid var(--spa-border)"></span></td>
-                        <td class="tc-head"><strong>{{ $c->nombre }}</strong></td>
+                        <td class="tc-head">
+                            <span class="spa-branch-pill" style="--branch-color: {{ $c->color ?: '#7a3d5e' }}">
+                                <span class="spa-branch-dot"></span>{{ $c->nombre }}
+                            </span>
+                        </td>
                         <td data-label="Dirección">{{ $c->descripcion ?? '—' }}</td>
                         <td data-label="Estado">
                             @if($c->activo)

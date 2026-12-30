@@ -2,7 +2,6 @@
 @section('titulo', 'Categorías de productos')
 
 @section('contenido')
-@include('layouts.partials.errors')
 
 <div class="spa-card">
     <div class="spa-card-header">
@@ -16,16 +15,16 @@
     @if($categorias->isEmpty())
         <div class="text-center py-4 text-spa-muted"><i class="bi bi-tag" style="font-size:2.5rem;opacity:.4"></i><p>Sin categorías.</p></div>
     @else
-        <div class="table-responsive">
-            <table class="spa-table">
+        <div class="table-responsive table-cards-wrap">
+            <table class="spa-table table-cards-mobile">
                 <thead><tr><th>Nombre</th><th>Productos</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
                 <tbody>
                 @foreach($categorias as $c)
                     <tr>
-                        <td><strong>{{ $c->nombre }}</strong></td>
-                        <td><span class="spa-badge">{{ $c->productos_count }}</span></td>
-                        <td>@if($c->activo)<span class="spa-badge success">Activa</span>@else<span class="spa-badge danger">Inactiva</span>@endif</td>
-                        <td class="text-end">
+                        <td class="tc-head"><strong>{{ $c->nombre }}</strong></td>
+                        <td data-label="Productos"><span class="spa-badge">{{ $c->productos_count }}</span></td>
+                        <td data-label="Estado">@if($c->activo)<span class="spa-badge success">Activa</span>@else<span class="spa-badge danger">Inactiva</span>@endif</td>
+                        <td class="text-end tc-actions">
                             <button class="btn btn-spa-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#mCat" onclick='abrirEditar(@json($c))'><i class="bi bi-pencil"></i></button>
                             <form action="{{ route('categorias-productos.destroy', $c) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
                                 @csrf @method('DELETE')

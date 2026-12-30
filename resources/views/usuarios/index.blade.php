@@ -14,12 +14,19 @@
     @if($usuarios->isEmpty())
         <div class="text-center py-4 text-spa-muted"><p>Sin usuarios.</p></div>
     @else
+        <div class="spa-search-box mb-3" style="max-width:340px">
+            <i class="bi bi-search spa-search-ico"></i>
+            <input type="text" class="form-control form-control-sm" placeholder="Buscar usuario por nombre, correo o rol..."
+                   data-spa-quick-search="#tabla-usuarios tbody tr" data-spa-clear="#clear-usr-q" data-spa-empty="#usr-q-empty">
+            <button type="button" id="clear-usr-q" class="spa-search-clear d-none" aria-label="Limpiar búsqueda"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div id="usr-q-empty" class="text-center py-3 text-spa-muted d-none">Sin coincidencias en esta página.</div>
         <div class="table-responsive table-cards-wrap">
-            <table class="spa-table table-cards-mobile">
+            <table class="spa-table table-cards-mobile" id="tabla-usuarios">
                 <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
                 <tbody>
                 @foreach($usuarios as $u)
-                    <tr>
+                    <tr data-search="{{ $u->name }} {{ $u->email }} {{ $u->rol_nombre }}">
                         <td class="tc-head">
                             <div class="d-flex align-items-center gap-2 flex-wrap">
                                 <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--spa-primary),var(--spa-accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">{{ strtoupper(substr($u->name, 0, 1)) }}</div>

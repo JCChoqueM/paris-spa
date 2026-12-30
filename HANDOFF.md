@@ -56,7 +56,7 @@ Registro de traspaso de trabajo entre sesiones. Seguir las reglas definidas en [
 - **TPV carrito:** sin scroll interno (`.cart` crece natural mostrando ítems, método, mixto, totales y botón **Cobrar**; solo `.tpv-catalog` sticky / `.tpv-products` scrollean en escritorio).
 - **Air Datepicker v3.5.3:** `.spa-datepicker` con `<input type="hidden">` (`Y-m-d`) y campo visible `dd/MM/yyyy`, `firstDay: 1`, `toggleSelected: false` y cierre con `if (dp.visible) dp.hide();`.
 - **ClockPicker:** usar listeners jQuery `.on('clockpicker.*')` (evitar callbacks de opción `afterShow`/`afterHourSelect`/`afterDone`) y mantener `instalarSyncTickActivo` en `public/js/app.js`.
-- **Caché de assets:** versiones actuales `css/app.css?v=20` y `js/app.js?v=18` en `resources/views/layouts/app.blade.php` (incrementar `?v=N` al editar CSS/JS).
+- **Caché de assets:** versiones actuales `css/app.css?v=21` y `js/app.js?v=19` en `resources/views/layouts/app.blade.php` (incrementar `?v=N` al editar CSS/JS).
 - **Stock por sucursal (`producto_stocks`):** cada sucursal (`cabinas`) mantiene su propio `stock_actual` y `stock_minimo` nullable (fallback a `productos.stock_minimo`); `productos.stock_actual` se mantiene sincronizado como total global mediante `Producto::sincronizarStockTotal()`. Backfill inicial asignó todo el stock previo (`269` uds) a `sucursal-1` y `0` a `sucursal-2`. Traspasos usan `movimientos_stock.tipo = 'traspaso'` con `cabina_id` (origen) y `cabina_destino_id` (destino).
 - **Uso interno en citas e historial clínico:** `cita_productos` descuenta solo productos activos con `para_uso_interno = true` desde la sucursal elegida y revierte al quitar o eliminar la cita. `cliente_historiales` guarda registros clínicos y planificación del siguiente encuentro (`proximo_encuentro_fecha`/`proximo_encuentro_plan`) con acceso rápido desde `citas/show` y `clientes/show`.
 - **Agenda / Citas:** horario de apertura/cierre nullable en `configuracion_empresa` (sin intervalo de citas). Días laborales deshabilitados en Air Datepicker y horas fuera de rango en ClockPicker. En móvil/tablet (`<= 992px`), días pasados agrupados/plegables y tablas responsive con `.table-cards-mobile`.
@@ -74,17 +74,30 @@ Hacer commit + push del estado actual (autorizado por el usuario) y luego extend
 
 ## Cambios planeados
 
-- [~] Commit y push de los cambios actuales a `origin/main`.
-- [ ] Añadir helpers y estilos globales compartidos (`public/css/app.css`, `public/js/app.js`, `resources/views/layouts/app.blade.php`, helper PHP de duración en `app/helpers.php` o `composer.json` / `AppServiceProvider`, incrementando `?v=N`).
-- [ ] Alinear módulo de **Citas** (`citas/show`, `citas/index`, `citas/lista`).
-- [ ] Alinear **TPV, Ventas y Cierre de caja** (`ventas/tpv`, `ventas/index`, `ventas/show`, `caja/index`).
-- [ ] Alinear **Clientes, Tratamientos y Productos** (`clientes/*`, `tratamientos/*`, `productos/*`).
-- [ ] Alinear vistas restantes (**Proveedores, Sucursales, Reportes, Dashboard, Configuración, Empleados/Usuarios**).
-- [ ] Verificar sintaxis PHP/JS/Blade, HTTP 200 en rutas principales y roles, y actualizar `HANDOFF.md`.
+- [x] Commit local de los cambios actuales (`25b81a7` en `main`); `git push origin main` quedó detenido esperando credenciales HTTPS de GitHub (`Username for 'https://github.com':`), pendiente de ejecutar por el usuario.
+- [x] Añadir helpers y estilos globales compartidos (`app/Support/Formato.php`, `public/css/app.css`, `public/js/app.js`, `resources/views/layouts/app.blade.php`, incrementando `?v=N`).
+- [x] Alinear módulo de **Citas** (`citas/show`, `citas/form` — `citas/index` y `citas/lista` ya contaban con pills de sucursal/estado y filtros plegables).
+- [x] Alinear **TPV, Ventas y Cierre de caja** (`ventas/tpv`, `ventas/index`, `ventas/show`, `caja/index`, `VentaController`).
+- [x] Alinear **Clientes, Tratamientos y Productos** (`clientes/index`, `tratamientos/index`, `tratamientos/form`, `productos/movimientos`).
+- [x] Alinear vistas restantes (**Proveedores, Sucursales, Empleados, Usuarios, Configuración, Categorías** — quitados 9 bloques duplicados de errores, añadidos buscadores instantáneos sin tildes, `.spa-branch-pill` y `.table-cards-mobile`).
+- [x] Verificar sintaxis PHP/JS/Blade, HTTP 200 en rutas principales y roles, y actualizar `HANDOFF.md`.
 
 ---
 
 ## Último estado verificado
+
+- **Patrones de `/citas/create` extendidos al resto del sistema:**
+  - **Commit previo creado:** `25b81a7` en `main` (`Mejora UX en /citas/create, roles de agenda, inicio en citas y cierre de caja`). `git push origin main` quedó detenido esperando credenciales HTTPS (`Username for 'https://github.com':`); pendiente de ejecutar por el usuario desde su terminal.
+  - **Fundación compartida (`app/Support/Formato.php`, `public/css/app.css`, `public/js/app.js`, `resources/views/layouts/app.blade.php`):**
+    - Helper PHP `App\Support\Formato::duracion($min)` (`0 min`, `45 min`, `1 h`, `1 h 30 min`).
+    - `window.SpaUI` en `public/js/app.js`: `formatearDuracion`, `normalizarTexto`, `scrollAlTope`, `toast`, `resaltar`, `usarFechaHoraActual`, `initBuscadorRapido` + delegación declarativa (`data-spa-ahora-fecha`/`hora`, `data-spa-filter-toggle`, `data-spa-quick-search`, `data-spa-jump`) + auto-guía en primer `.is-invalid` del servidor + sync `--spa-vv-top` y `--spa-kb-gap`.
+    - Toast pill global `#spa-toast` centrado verticalmente en `.spa-topbar` (los flashes `session('success'|'error')` ya no empujan el layout).
+    - Caché actualizada a `css/app.css?v=21` y `js/app.js?v=19`.
+  - **Citas:** `citas/show` (duración `h/min` + botón `Usar fecha y hora actual` alineado a `Nueva fecha *` en el modal Reprogramar) y `citas/form` (`formatearDuracion` en tarjetas y filas seleccionadas). `citas/index` y `citas/lista` ya contaban con pills de sucursal/estado y filtros plegables.
+  - **TPV, Ventas y Caja:** `ventas/tpv` (duración `h/min`, búsqueda sin tildes, toast en header al agregar/error, guía visual en pago mixto); `ventas/index` (`cabina` en eager load de `VentaController::index`, `.spa-branch-pill`, buscador rápido sin tildes); `ventas/show` (`.spa-branch-pill`); **`caja/index`** rediseñado completamente con `.spa-card`, `.spa-stat`, pills de sucursal con color, `.table-cards-mobile`, `step="0.10"` y badges de estado.
+  - **Clientes, Tratamientos y Productos:** `clientes/index` (buscador rápido con `×` + badge `Alergias`), `tratamientos/index` (duración `h/min` + buscador con `×` y botón quitar filtro), `tratamientos/form` (preview vivo de duración `h/min`), `productos/movimientos` (`.spa-branch-pill` con color por sucursal), `productos/categorias` (`.table-cards-mobile`).
+  - **Resto de CRUD y formularios:** eliminados los 9 bloques duplicados de errores (`layouts.partials.errors` / alert duplicado en `configuracion/edit`), buscadores rápidos sin tildes con `×` en `empleados/index`, `proveedores/index` y `usuarios/index`, y `.spa-branch-pill` en `cabinas/index`.
+  - **Verificación OK:** `php -l` en `Formato.php` y `VentaController.php`; `node --check public/js/app.js`; `view:cache && view:clear`; `FMT=0 min | 45 min | 1 h | 1 h 30 min | 2 h 5 min`; `ADMIN_HTTP_200=31/31`; `ROLE_recepcionista=4/4`, `ROLE_cajero=4/4`, `ROLE_profesional=4/4`; `CITA_ID=46 CITA_SHOW_AHORA=YES`; `DUP_ERRORS_REMAINING=0`; `INLINE_JS_OK=18/18` (`vm.Script`).
 
 - **Botón `Usar fecha y hora actual` junto a `Fecha *` (`/citas/create`, `resources/views/citas/form.blade.php`):**
   - Eliminados `.cf-ahora-bar` y `.cf-ahora-hint` (*"Llena ambos campos con hoy y ahora (redondeado a 5 min)."*).

@@ -25,10 +25,13 @@
         const syncVisualViewport = () => {
             vvRaf = null;
             const vv = window.visualViewport;
+            const offsetTop = Math.max(0, Math.round(vv.offsetTop));
+            const kbGap = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
             document.documentElement.style.setProperty('--spa-vvh', `${Math.round(vv.height)}px`);
+            document.documentElement.style.setProperty('--spa-vv-top', `${offsetTop}px`);
+            document.documentElement.style.setProperty('--spa-kb-gap', `${kbGap}px`);
             if (topbarEl) {
-                const offsetTop = Math.max(0, vv.offsetTop);
-                topbarEl.style.transform = offsetTop > 0.5 ? `translate3d(0, ${offsetTop}px, 0)` : '';
+                topbarEl.style.transform = vv.offsetTop > 0.5 ? `translate3d(0, ${vv.offsetTop}px, 0)` : '';
             }
         };
         const scheduleSync = () => {
@@ -311,5 +314,237 @@
                 });
             }
         });
+    }
+
+    // ===== Helpers globales reutilizables (patrones de /citas/create) =====
+    let spaToastTimer = null;
+
+    function formatearDuracion(totalMin) {
+        const total = Math.max(0, Math.round(Number(totalMin) || 0));
+        if (total < 60) return `${total} min`;
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        return m > 0 ? `${h} h ${m} min` : `${h} h`;
+    }
+
+    function normalizarTexto(str) {
+        return String(str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+    }
+
+    function scrollAlTope(target) {
+        const el = typeof target === 'string' ? document.querySelector(target) : target;
+        if (!el) return;
+        const tb = document.querySelector('.spa-topbar');
+        const offset = (tb ? tb.getBoundingClientRect().height : 50) + 10;
+        const y = el.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }
+
+    function toast(texto, tipo = 'ok', ms = 2800) {
+        const el = document.getElementById('spa-toast');
+        const icon = document.getElementById('spa-toast-icon');
+        const text = document.getElementById('spa-toast-text');
+        if (!el || !text || !texto) return;
+
+        el.classList.remove('is-ok', 'is-error', 'is-warn', 'is-info', 'is-client', 'is-del');
+        const map = {
+            ok:     { cls: 'is-ok',     ico: 'bi bi-check-circle-fill' },
+            error:  { cls: 'is-error',  ico: 'bi bi-exclamation-circle-fill' },
+            warn:   { cls: 'is-warn',   ico: 'bi bi-exclamation-triangle-fill' },
+            info:   { cls: 'is-info',   ico: 'bi bi-info-circle-fill' },
+            client: { cls: 'is-client', ico: 'bi bi-person-check-fill' },
+            del:    { cls: 'is-del',    ico: 'bi bi-dash-circle-fill' },
+        };
+        const cfg = map[tipo] || map.ok;
+        el.classList.add(cfg.cls);
+        if (icon) icon.className = cfg.ico;
+        text.textContent = texto;
+        el.classList.add('is-show');
+        clearTimeout(spaToastTimer);
+        spaToastTimer = setTimeout(() => {
+            el.classList.remove('is-show');
+        }, ms);
+    }
+
+    function resaltar(target, mensaje = '') {
+        const el = typeof target === 'string' ? document.querySelector(target) : target;
+        if (!el) return;
+        const anchor = el.closest('.spa-search-box, .spa-datepicker, .clockpicker, .input-group') || el;
+        const prev = anchor.querySelector('.spa-guide-tip');
+        if (prev) prev.remove();
+
+        el.classList.remove('spa-attention');
+        void el.offsetWidth;
+        el.classList.add('spa-attention');
+
+        let tipEl = null;
+        if (mensaje) {
+            anchor.classList.add('spa-guide-anchor');
+            tipEl = document.createElement('span');
+            tipEl.className = 'spa-guide-tip';
+            tipEl.innerHTML = '<i class="bi bi-arrow-down-circle-fill"></i> ';
+            tipEl.appendChild(document.createTextNode(mensaje));
+            anchor.appendChild(tipEl);
+        }
+
+        const limpiar = () => {
+            el.classList.remove('spa-attention');
+            if (tipEl && tipEl.parentNode) tipEl.remove();
+        };
+        el.addEventListener('focus', limpiar, { once: true });
+        el.addEventListener('input', limpiar, { once: true });
+        el.addEventListener('click', limpiar, { once: true });
+        el.addEventListener('change', limpiar, { once: true });
+        setTimeout(limpiar, 3400);
+    }
+
+    function usarFechaHoraActual(fechaSelector, horaSelector, triggerBtn = null) {
+        const ahora = new Date();
+        // Redondear al múltiplo de 5 minutos más cercano
+        const minsRed = Math.round(ahora.getMinutes() / 5) * 5;
+        ahora.setMinutes(minsRed, 0, 0);
+        const yyyy = ahora.getFullYear();
+        const mm = String(ahora.getMonth() + 1).padStart(2, '0');
+        const dd = String(ahora.getDate()).padStart(2, '0');
+        const hh = String(ahora.getHours()).padStart(2, '0');
+        const mi = String(ahora.getMinutes()).padStart(2, '0');
+        const fechaIso = `${yyyy}-${mm}-${dd}`;
+        const horaStr = `${hh}:${mi}`;
+
+        const fechaEl = typeof fechaSelector === 'string' ? document.querySelector(fechaSelector) : fechaSelector;
+        if (fechaEl) {
+            fechaEl.value = fechaIso;
+            const wrap = fechaEl.closest('.spa-datepicker');
+            if (wrap && wrap._spaDp) {
+                wrap._spaDp.selectDate(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()), { silent: true });
+            }
+            const vis = wrap ? wrap.querySelector('.air-datepicker-input') : null;
+            if (vis) vis.value = `${dd}/${mm}/${yyyy}`;
+            fechaEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        const horaEl = typeof horaSelector === 'string' ? document.querySelector(horaSelector) : horaSelector;
+        if (horaEl) {
+            horaEl.value = horaStr;
+            if (window.jQuery) {
+                const cp = window.jQuery(horaEl).closest('.clockpicker').data('clockpicker');
+                if (cp) {
+                    cp.hours = ahora.getHours();
+                    cp.minutes = ahora.getMinutes();
+                    cp.amOrPm = ahora.getHours() >= 12 ? 'PM' : 'AM';
+                }
+            }
+            horaEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        if (triggerBtn) {
+            triggerBtn.classList.add('is-pulse');
+            setTimeout(() => triggerBtn.classList.remove('is-pulse'), 650);
+        }
+        toast(`Fecha y hora: ${dd}/${mm}/${yyyy} · ${horaStr}`, 'info', 2200);
+    }
+
+    // Buscador instantáneo sin tildes para tablas/listas con data-search
+    function initBuscadorRapido(opts = {}) {
+        const input = typeof opts.input === 'string' ? document.querySelector(opts.input) : opts.input;
+        const clearBtn = typeof opts.clearBtn === 'string' ? document.querySelector(opts.clearBtn) : opts.clearBtn;
+        const items = Array.from(document.querySelectorAll(opts.items || ''));
+        const emptyEl = opts.empty ? document.querySelector(opts.empty) : null;
+        if (!input || items.length === 0) return;
+
+        const filtrar = () => {
+            const q = normalizarTexto(input.value);
+            if (clearBtn) clearBtn.classList.toggle('d-none', q === '');
+            let visibles = 0;
+            items.forEach((el) => {
+                const hay = normalizarTexto(el.dataset.search || el.textContent);
+                const match = !q || hay.includes(q);
+                el.classList.toggle('d-none', !match);
+                if (match) visibles++;
+            });
+            if (emptyEl) emptyEl.classList.toggle('d-none', visibles > 0);
+        };
+
+        input.addEventListener('input', filtrar);
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                input.value = '';
+                filtrar();
+                input.focus();
+            });
+        }
+        filtrar();
+    }
+
+    window.SpaUI = {
+        formatearDuracion,
+        normalizarTexto,
+        scrollAlTope,
+        toast,
+        resaltar,
+        usarFechaHoraActual,
+        initBuscadorRapido,
+    };
+
+    // Inicializar flashes de sesión como toast pill en la altura del header
+    const flashEl = document.getElementById('spa-flash-data');
+    if (flashEl) {
+        if (flashEl.dataset.success) {
+            toast(flashEl.dataset.success, 'ok', 3400);
+        } else if (flashEl.dataset.error) {
+            toast(flashEl.dataset.error, 'error', 4200);
+        }
+    }
+
+    // Delegación declarativa para botones "Usar fecha y hora actual"
+    document.querySelectorAll('[data-spa-ahora-fecha]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            usarFechaHoraActual(btn.dataset.spaAhoraFecha, btn.dataset.spaAhoraHora, btn);
+        });
+    });
+
+    // Delegación declarativa para paneles de filtro desplegables
+    document.querySelectorAll('[data-spa-filter-toggle]').forEach((btn) => {
+        const panel = document.querySelector(btn.dataset.spaFilterToggle);
+        if (!panel) return;
+        const setOpen = (open) => {
+            panel.hidden = !open;
+            btn.classList.toggle('is-open', open);
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        btn.addEventListener('click', () => setOpen(panel.hidden));
+    });
+
+    // Delegación declarativa para buscadores rápidos sin tildes
+    document.querySelectorAll('[data-spa-quick-search]').forEach((input) => {
+        initBuscadorRapido({
+            input,
+            clearBtn: input.dataset.spaClear || null,
+            items: input.dataset.spaQuickSearch,
+            empty: input.dataset.spaEmpty || null,
+        });
+    });
+
+    // Delegación declarativa para saltos suaves con scrollAlTope
+    document.querySelectorAll('[data-spa-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            scrollAlTope(btn.dataset.spaJump);
+            if (btn.dataset.spaHighlight) {
+                setTimeout(() => resaltar(btn.dataset.spaHighlight, btn.dataset.spaTip || ''), 200);
+            }
+        });
+    });
+
+    // Guía visual automática si hay un campo con error de validación del servidor (.is-invalid)
+    const firstInvalid = document.querySelector('form .is-invalid:not([type="hidden"])');
+    if (firstInvalid && !document.getElementById('form-cita')) {
+        setTimeout(() => {
+            scrollAlTope(firstInvalid);
+            resaltar(firstInvalid, 'Revisa este campo');
+        }, 220);
     }
 })();

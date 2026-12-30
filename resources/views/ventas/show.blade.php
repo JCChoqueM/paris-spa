@@ -61,7 +61,7 @@
     <div class="info">
         <div><span>Fecha</span><strong>{{ $venta->fecha->format('d/m/Y H:i') }}</strong></div>
         @if($venta->cabina)
-            <div><span>Sucursal</span><strong>{{ $venta->cabina->nombre }}</strong></div>
+            <div><span>Sucursal</span><span class="spa-branch-pill" style="--branch-color: {{ $venta->cabina->color ?: '#7a3d5e' }}"><span class="spa-branch-dot"></span>{{ $venta->cabina->nombre }}</span></div>
         @endif
         <div><span>Cliente</span><strong>{{ $venta->cliente?->nombre_completo ?? 'Cliente eventual' }}</strong></div>
         @if($venta->cita)

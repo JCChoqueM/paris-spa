@@ -910,7 +910,7 @@
                         <span class="tpv-prod-qty" aria-hidden="true"></span>
                         <span class="tpv-prod-ico servicio"><i class="bi bi-flower2"></i></span>
                         <div class="nombre">{{ $t->nombre }}</div>
-                        <div class="meta"><i class="bi bi-clock"></i> {{ $t->duracion_min }} min</div>
+                        <div class="meta"><i class="bi bi-clock"></i> {{ \App\Support\Formato::duracion($t->duracion_min) }}</div>
                         <div class="precio">{{ $sim }} {{ number_format($t->precio, 2) }}</div>
                     </div>
                 @endforeach
@@ -1186,9 +1186,11 @@
     function mostrarError(msg) {
         const box = document.getElementById('tpv-error-box');
         const txt = document.getElementById('tpv-error-text');
-        if (!box || !txt) return;
-        txt.textContent = msg;
-        box.classList.add('show');
+        if (box && txt) {
+            txt.textContent = msg;
+            box.classList.add('show');
+        }
+        if (window.SpaUI) window.SpaUI.toast(msg, 'error', 3600);
     }
 
     function ocultarError() {
@@ -1218,7 +1220,8 @@
     });
 
     function filtrarProductos() {
-        const q = inputBusqueda.value.trim().toLowerCase();
+        const norm = (s) => (window.SpaUI ? window.SpaUI.normalizarTexto(s) : String(s || '').toLowerCase().trim());
+        const q = norm(inputBusqueda.value);
         btnClearBusqueda.classList.toggle('show', q.length > 0);
         ['servicios', 'productos'].forEach(tab => {
             const grid = document.getElementById('grid-' + tab);
@@ -1226,7 +1229,7 @@
             if (!grid) return;
             let visibles = 0;
             grid.querySelectorAll('.tpv-prod').forEach(el => {
-                const match = el.dataset.nombre.includes(q);
+                const match = !q || norm(el.dataset.nombre).includes(q);
                 el.style.display = match ? '' : 'none';
                 if (match) visibles++;
             });
@@ -1332,6 +1335,10 @@
         else carrito.push({ ...it, cantidad: 1 });
         ocultarError();
         render();
+        if (window.SpaUI) {
+            const cant = existente ? existente.cantidad : 1;
+            window.SpaUI.toast(cant > 1 ? `${it.descripcion} (×${cant})` : `Agregado: ${it.descripcion}`, 'ok', 1800);
+        }
     }
 
     function quitarItem(idx) {
@@ -1780,7 +1787,13 @@
             if (diff >= 0.01) {
                 e.preventDefault();
                 mostrarError('La suma de los pagos mixtos (' + SIM + ' ' + asignado.toFixed(2) + ') debe coincidir con el total (' + SIM + ' ' + totalActual.toFixed(2) + ').');
-                document.getElementById('pagos-mixtos-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const mixPanel = document.getElementById('pagos-mixtos-panel');
+                if (window.SpaUI && mixPanel) {
+                    window.SpaUI.scrollAlTope(mixPanel);
+                    window.SpaUI.resaltar(mixPanel, 'Ajusta los montos al total');
+                } else {
+                    mixPanel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
             }
         }
     });

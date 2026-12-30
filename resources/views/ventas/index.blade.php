@@ -55,14 +55,30 @@
     @if($ventas->isEmpty())
         <div class="text-center py-4 text-spa-muted"><i class="bi bi-receipt" style="font-size:2.5rem;opacity:.4"></i><p>Sin ventas en este período.</p></div>
     @else
+        <div class="spa-search-box mb-3" style="max-width:340px">
+            <i class="bi bi-search spa-search-ico"></i>
+            <input type="text" class="form-control form-control-sm" placeholder="Buscar en esta página (ticket, cliente, método)..."
+                   data-spa-quick-search="#tabla-ventas tbody tr" data-spa-clear="#clear-ventas-q" data-spa-empty="#ventas-q-empty">
+            <button type="button" id="clear-ventas-q" class="spa-search-clear d-none" aria-label="Limpiar búsqueda"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div id="ventas-q-empty" class="text-center py-3 text-spa-muted d-none">Sin coincidencias en esta página.</div>
         <div class="table-responsive table-cards-wrap">
-            <table class="spa-table table-cards-mobile">
-                <thead><tr><th>Número</th><th>Fecha</th><th>Cliente</th><th>Cajero</th><th>Método</th><th>Total</th><th>Estado</th><th class="text-end">Ver</th></tr></thead>
+            <table class="spa-table table-cards-mobile" id="tabla-ventas">
+                <thead><tr><th>Número</th><th>Fecha</th><th>Sucursal</th><th>Cliente</th><th>Cajero</th><th>Método</th><th>Total</th><th>Estado</th><th class="text-end">Ver</th></tr></thead>
                 <tbody>
                 @foreach($ventas as $v)
-                    <tr>
+                    <tr data-search="{{ $v->numero }} {{ $v->cliente?->nombre_completo ?? 'cliente eventual' }} {{ $v->cabina?->nombre ?? '' }} {{ $v->user?->name ?? '' }} {{ $v->metodo_label }} {{ $v->estado }}">
                         <td class="tc-head"><strong><code>{{ $v->numero }}</code></strong></td>
                         <td data-label="Fecha">{{ $v->fecha->format('d/m/Y H:i') }}</td>
+                        <td data-label="Sucursal">
+                            @if($v->cabina)
+                                <span class="spa-branch-pill" style="--branch-color: {{ $v->cabina->color ?: '#7a3d5e' }}">
+                                    <span class="spa-branch-dot"></span>{{ $v->cabina->nombre }}
+                                </span>
+                            @else
+                                <small class="text-spa-muted">—</small>
+                            @endif
+                        </td>
                         <td data-label="Cliente">{{ $v->cliente?->nombre_completo ?? '— Cliente eventual —' }}</td>
                         <td data-label="Cajero"><small>{{ $v->user?->name ?? '—' }}</small></td>
                         <td data-label="Método">

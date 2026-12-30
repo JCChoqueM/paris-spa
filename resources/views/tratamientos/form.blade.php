@@ -2,8 +2,6 @@
 @section('titulo', $tratamiento->exists ? 'Editar tratamiento' : 'Nuevo tratamiento')
 
 @section('contenido')
-@include('layouts.partials.errors')
-
 <form method="POST" action="{{ $tratamiento->exists ? route('tratamientos.update', $tratamiento) : route('tratamientos.store') }}">
     @csrf
     @if($tratamiento->exists) @method('PUT') @endif
@@ -31,9 +29,13 @@
             </div>
 
             <div class="col-md-3">
-                <label class="form-label">Duración (min) *</label>
-                <input type="number" name="duracion_min" class="form-control" required min="5" max="480"
-                       value="{{ old('duracion_min', $tratamiento->duracion_min) }}">
+                <div class="spa-label-row">
+                    <label class="form-label mb-0" for="trat-duracion-min">Duración (min) *</label>
+                    <small class="badge bg-light text-dark border tabular-nums" id="trat-duracion-preview">{{ \App\Support\Formato::duracion(old('duracion_min', $tratamiento->duracion_min)) }}</small>
+                </div>
+                <input type="number" id="trat-duracion-min" name="duracion_min" class="form-control @error('duracion_min') is-invalid @enderror" required min="5" max="480"
+                       value="{{ old('duracion_min', $tratamiento->duracion_min) }}"
+                       oninput="const el=document.getElementById('trat-duracion-preview'); if(el&&window.SpaUI) el.textContent=window.SpaUI.formatearDuracion(this.value);">
             </div>
             <div class="col-md-3">
                 <label class="form-label">Precio *</label>

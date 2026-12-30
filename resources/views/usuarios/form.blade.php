@@ -2,7 +2,6 @@
 @section('titulo', $usuario->exists ? 'Editar usuario' : 'Nuevo usuario')
 
 @section('contenido')
-@include('layouts.partials.errors')
 
 <form method="POST" action="{{ $usuario->exists ? route('usuarios.update', $usuario) : route('usuarios.store') }}">
     @csrf @if($usuario->exists) @method('PUT') @endif

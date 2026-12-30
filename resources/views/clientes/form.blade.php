@@ -8,7 +8,6 @@
         ? route($volverAVal)
         : route('clientes.index');
 @endphp
-@include('layouts.partials.errors')
 
 <form method="POST" action="{{ $cliente->exists ? route('clientes.update', $cliente) : route('clientes.store') }}">
     @csrf @if($cliente->exists) @method('PUT') @endif

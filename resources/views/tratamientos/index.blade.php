@@ -20,19 +20,24 @@
         @endif
     </div>
 
-    <form method="GET" class="row g-2 mb-3">
-        <div class="col-md-7">
-            <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar por nombre...">
+    <form method="GET" class="spa-filter-toolbar mb-3">
+        <div class="spa-search-box">
+            <i class="bi bi-search spa-search-ico"></i>
+            <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar tratamiento por nombre..."
+                   data-spa-quick-search="#tabla-tratamientos tbody tr" data-spa-clear="#clear-trat-q" data-spa-empty="#trat-q-empty">
+            <button type="button" id="clear-trat-q" class="spa-search-clear {{ $q ? '' : 'd-none' }}" aria-label="Limpiar búsqueda"
+                    onclick="const inp=this.previousElementSibling; inp.value=''; inp.dispatchEvent(new Event('input')); @if($q) window.location='{{ route('tratamientos.index', array_filter(['categoria_id' => $categoriaId])) }}'; @endif"><i class="bi bi-x-lg"></i></button>
         </div>
-        <div class="col-md-3">
-            <select name="categoria_id" class="form-select">
-                <option value="">— Todas las categorías —</option>
-                @foreach($categorias as $cat)
-                    <option value="{{ $cat->id }}" {{ (string) $categoriaId === (string) $cat->id ? 'selected' : '' }}>{{ $cat->nombre }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-md-2"><button class="btn btn-spa-secondary btn-block"><i class="bi bi-search"></i> Filtrar</button></div>
+        <select name="categoria_id" class="form-select" style="width:auto;min-width:210px" onchange="this.form.submit()">
+            <option value="">— Todas las categorías —</option>
+            @foreach($categorias as $cat)
+                <option value="{{ $cat->id }}" {{ (string) $categoriaId === (string) $cat->id ? 'selected' : '' }}>{{ $cat->nombre }}</option>
+            @endforeach
+        </select>
+        @if($categoriaId || $q)
+            <a href="{{ route('tratamientos.index') }}" class="spa-filter-clear text-decoration-none" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
+        @endif
+        <button class="btn btn-spa-secondary"><i class="bi bi-search"></i> Filtrar</button>
     </form>
 
     @if($tratamientos->isEmpty())
@@ -42,14 +47,15 @@
         </div>
     @else
         @php $sim = $configEmpresa?->simbolo_moneda ?? 'Bs'; @endphp
+        <div id="trat-q-empty" class="text-center py-3 text-spa-muted d-none">Sin coincidencias en esta página.</div>
         <div class="table-responsive table-cards-wrap">
-            <table class="spa-table table-cards-mobile">
+            <table class="spa-table table-cards-mobile" id="tabla-tratamientos">
                 <thead>
                     <tr><th>Categoría</th><th>Nombre</th><th>Duración</th><th>Precio</th><th>Comisión</th><th>Estado</th>@if(auth()->user()?->esAdmin())<th class="text-end">Acciones</th>@endif</tr>
                 </thead>
                 <tbody>
                 @foreach($tratamientos as $t)
-                    <tr>
+                    <tr data-search="{{ $t->nombre }} {{ $t->categoria?->nombre ?? '' }}">
                         <td data-label="Categoría">
                             @if($t->categoria)
                                 <span class="spa-badge" style="background:{{ $t->categoria->color }};color:#fff">
@@ -60,7 +66,7 @@
                             @endif
                         </td>
                         <td class="tc-head"><strong>{{ $t->nombre }}</strong></td>
-                        <td data-label="Duración">{{ $t->duracion_min }} min</td>
+                        <td data-label="Duración" class="tabular-nums">{{ \App\Support\Formato::duracion($t->duracion_min) }}</td>
                         <td data-label="Precio"><strong>{{ $sim }} {{ number_format($t->precio, 2) }}</strong></td>
                         <td data-label="Comisión">{{ $t->comision_porcentaje }}%</td>
                         <td data-label="Estado">

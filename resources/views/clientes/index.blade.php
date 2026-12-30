@@ -13,20 +13,30 @@
         @endif
     </div>
 
-    <form method="GET" class="row g-2 mb-3">
-        <div class="col-md-10"><input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar por nombre, apellido, teléfono o email..."></div>
-        <div class="col-md-2"><button class="btn btn-spa-secondary btn-block"><i class="bi bi-search"></i> Buscar</button></div>
+    <form method="GET" class="spa-filter-toolbar mb-3">
+        <div class="spa-search-box">
+            <i class="bi bi-search spa-search-ico"></i>
+            <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar por nombre, apellido, teléfono o email..."
+                   data-spa-quick-search="#tabla-clientes tbody tr" data-spa-clear="#clear-cli-q" data-spa-empty="#cli-q-empty">
+            <button type="button" id="clear-cli-q" class="spa-search-clear {{ $q ? '' : 'd-none' }}" aria-label="Limpiar búsqueda"
+                    onclick="const inp=this.previousElementSibling; inp.value=''; inp.dispatchEvent(new Event('input')); @if($q) window.location='{{ route('clientes.index') }}'; @endif"><i class="bi bi-x-lg"></i></button>
+        </div>
+        @if($q)
+            <a href="{{ route('clientes.index') }}" class="spa-filter-clear text-decoration-none" title="Quitar filtro"><i class="bi bi-x-lg"></i></a>
+        @endif
+        <button class="btn btn-spa-secondary"><i class="bi bi-search"></i> Buscar</button>
     </form>
 
     @if($clientes->isEmpty())
         <div class="text-center py-4 text-spa-muted"><i class="bi bi-people" style="font-size:2.5rem;opacity:.4"></i><p>Sin clientes.</p></div>
     @else
+        <div id="cli-q-empty" class="text-center py-3 text-spa-muted d-none">Sin coincidencias en esta página.</div>
         <div class="table-responsive table-cards-wrap">
-            <table class="spa-table table-cards-mobile">
+            <table class="spa-table table-cards-mobile" id="tabla-clientes">
                 <thead><tr><th>Cliente</th><th>Contacto</th><th>Citas</th>@if(auth()->user()?->rol !== 'profesional')<th>Ventas</th>@endif<th>Estado</th><th class="text-end">Acciones</th></tr></thead>
                 <tbody>
                 @foreach($clientes as $c)
-                    <tr>
+                    <tr data-search="{{ $c->nombre_completo }} {{ $c->telefono ?? '' }} {{ $c->email ?? '' }}">
                         <td class="tc-head">
                             <div class="d-flex align-items-center gap-2">
                                 <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--spa-primary),var(--spa-accent));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">
@@ -34,6 +44,9 @@
                                 </div>
                                 <div>
                                     <strong>{{ $c->nombre_completo }}</strong>
+                                    @if(!empty($c->alergias))
+                                        <span class="spa-badge warning ms-1" style="font-size:.66rem" title="{{ $c->alergias }}"><i class="bi bi-exclamation-triangle-fill"></i> Alergias</span>
+                                    @endif
                                     @if($c->fecha_nacimiento)<div style="font-size:.78rem;color:var(--spa-muted)">{{ $c->edad }} años</div>@endif
                                 </div>
                             </div>

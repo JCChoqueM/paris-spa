@@ -2,7 +2,6 @@
 @section('titulo', 'Categorías de tratamientos')
 
 @section('contenido')
-@include('layouts.partials.errors')
 
 <div class="spa-card">
     <div class="spa-card-header">

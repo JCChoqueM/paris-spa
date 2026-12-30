@@ -60,7 +60,6 @@
 
 @section('contenido')
 @php $sim = $configEmpresa?->simbolo_moneda ?? 'Bs'; @endphp
-@include('layouts.partials.errors')
 
 <form method="POST" action="{{ $producto->exists ? route('productos.update', $producto) : route('productos.store') }}">
     @csrf @if($producto->exists) @method('PUT') @endif

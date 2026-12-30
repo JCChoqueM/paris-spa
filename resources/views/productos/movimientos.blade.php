@@ -56,9 +56,11 @@
                         $row = $producto->stocks->firstWhere('cabina_id', $s->id);
                         $qty = (int) ($row?->stock_actual ?? 0);
                         $min = ($row && $row->stock_minimo !== null) ? (int) $row->stock_minimo : (int) $producto->stock_minimo;
+                        $sc = $s->color ?: '#7a3d5e';
                     @endphp
-                    <span class="spa-badge {{ $qty <= 0 ? 'danger' : ($qty <= $min ? 'warning' : 'success') }}" style="font-size:.72rem">
-                        {{ $s->nombre }}: {{ $qty }}
+                    <span class="spa-branch-pill" style="--branch-color: {{ $sc }}; font-size:.72rem">
+                        <span class="spa-branch-dot"></span>
+                        {{ $s->nombre }}: <strong class="{{ $qty <= 0 ? 'text-danger' : ($qty <= $min ? 'text-warning' : 'text-success') }} tabular-nums">{{ $qty }}</strong>
                     </span>
                 @endforeach
             </div>

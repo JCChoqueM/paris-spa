@@ -2,7 +2,6 @@
 @section('titulo', $proveedor->exists ? 'Editar proveedor' : 'Nuevo proveedor')
 
 @section('contenido')
-@include('layouts.partials.errors')
 
 <form method="POST" action="{{ $proveedor->exists ? route('proveedores.update', $proveedor) : route('proveedores.store') }}">
     @csrf @if($proveedor->exists) @method('PUT') @endif

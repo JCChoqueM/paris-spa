@@ -2,7 +2,6 @@
 @section('titulo', $empleado->exists ? 'Editar empleado' : 'Nuevo empleado')
 
 @section('contenido')
-@include('layouts.partials.errors')
 
 <form method="POST" action="{{ $empleado->exists ? route('empleados.update', $empleado) : route('empleados.store') }}">
     @csrf
