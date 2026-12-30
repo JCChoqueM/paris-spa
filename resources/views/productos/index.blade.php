@@ -380,7 +380,7 @@
 @endphp
 
 {{-- KPIs clicables de inventario --}}
-<div class="row g-2 g-md-3 mb-3">
+<div id="prod-kpis" class="row g-2 g-md-3 mb-3">
     <div class="col-6 col-xl-3">
         <a href="{{ route('productos.index') }}" class="inv-kpi-link {{ !$filtrosActivos ? 'is-active' : '' }}">
             <div class="spa-stat h-100">
@@ -475,78 +475,98 @@
         </div>
     @endif
 
-    {{-- Filtros mejorados --}}
-    <form method="GET" class="inv-filter-box" id="formFiltrosProd">
+    {{-- Filtros desplegables (paridad con /citas/create) --}}
+    @php
+        $cantFiltrosProd = ($categoria ? 1 : 0) + ($sucursalId ? 1 : 0) + ($uso !== '' ? 1 : 0) + ($stockBajo ? 1 : 0);
+    @endphp
+    <form method="GET" class="mb-3" id="formFiltrosProd">
         <input type="hidden" name="uso" value="{{ $uso }}">
+        <input type="hidden" name="sucursal_id" value="{{ $sucursalId }}">
         @if($stockBajo)
             <input type="hidden" name="stock_bajo" value="1">
         @endif
 
-        <div class="row g-2 align-items-center">
-            <div class="col-12 col-md-5">
-                <div class="inv-search-wrap">
-                    <i class="bi bi-search s-ico"></i>
-                    <input type="text" name="q" value="{{ $q }}" class="form-control form-control-sm"
-                           placeholder="Buscar por nombre o código...">
-                    @if($q)
-                        <a href="{{ $urlConFiltro(['q' => null]) }}" class="s-clear" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
-                            <i class="bi bi-x"></i>
-                        </a>
-                    @endif
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <select name="categoria_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">Todas las categorías</option>
-                    @foreach($categorias as $c)
-                        <option value="{{ $c->id }}" {{ (string) $categoria === (string) $c->id ? 'selected' : '' }}>{{ $c->nombre }}</option>
-                    @endforeach
-                </select>
-            </div>
-            @if($sucursales->isNotEmpty())
-            <div class="col-6 col-md-2">
-                <select name="sucursal_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">Todas las sucursales</option>
-                    @foreach($sucursales as $s)
-                        <option value="{{ $s->id }}" {{ (int) $sucursalId === (int) $s->id ? 'selected' : '' }}>{{ $s->nombre }}</option>
-                    @endforeach
-                </select>
-            </div>
-            @endif
-            <div class="col-12 col-md-2 d-flex gap-1 justify-content-md-end">
-                <button type="submit" class="btn btn-spa-secondary btn-sm flex-grow-1 flex-md-grow-0">
-                    <i class="bi bi-funnel"></i> Buscar
-                </button>
-                @if($filtrosActivos)
-                    <a href="{{ route('productos.index') }}" class="btn btn-outline-secondary btn-sm" title="Limpiar todos los filtros">
-                        <i class="bi bi-arrow-counterclockwise"></i>
+        <div id="prod-filtros" class="spa-filter-toolbar">
+            <div class="spa-search-box">
+                <i class="bi bi-search spa-search-ico"></i>
+                <input type="text" name="q" value="{{ $q }}" class="form-control"
+                       placeholder="Buscar por nombre o código...">
+                @if($q)
+                    <a href="{{ $urlConFiltro(['q' => null]) }}" class="spa-search-clear text-decoration-none" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+                        <i class="bi bi-x-lg"></i>
                     </a>
                 @endif
             </div>
+            <button type="button" class="spa-filter-btn {{ $cantFiltrosProd > 0 ? 'is-active' : '' }}" data-spa-filter-toggle="#prod-filter-panel" aria-expanded="false">
+                <i class="bi bi-funnel"></i> Filtros
+                @if($cantFiltrosProd > 0)
+                    <span class="filtros-badge">{{ $cantFiltrosProd }}</span>
+                @endif
+                <i class="bi bi-chevron-down spa-filter-chev"></i>
+            </button>
+            @if($filtrosActivos)
+                <a href="{{ route('productos.index') }}" class="spa-filter-clear text-decoration-none" title="Limpiar todos los filtros">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            @endif
+            <button type="submit" class="btn btn-spa-secondary"><i class="bi bi-search"></i></button>
         </div>
 
-        <div class="inv-chip-row">
-            <span class="text-spa-muted me-1" style="font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.35px">Mostrar:</span>
-            <a href="{{ $urlConFiltro(['uso' => null]) }}" class="inv-filter-chip {{ $uso === '' ? 'active' : '' }}">Todos</a>
-            <a href="{{ $urlConFiltro(['uso' => 'venta']) }}" class="inv-filter-chip {{ $uso === 'venta' ? 'active' : '' }}">
-                <i class="bi bi-bag"></i> Venta
-            </a>
-            <a href="{{ $urlConFiltro(['uso' => 'interno']) }}" class="inv-filter-chip {{ $uso === 'interno' ? 'active' : '' }}">
-                <i class="bi bi-droplet-half"></i> Uso interno
-            </a>
-            <a href="{{ $urlConFiltro(['uso' => 'ambos']) }}" class="inv-filter-chip {{ $uso === 'ambos' ? 'active' : '' }}">
-                <i class="bi bi-layers"></i> Ambos
-            </a>
+        <div id="prod-filter-panel" class="spa-filter-panel" hidden>
+            <div class="row g-2 align-items-center mb-2">
+                <div class="col-12 col-md-5">
+                    <label class="form-label mb-1" style="font-size:.73rem;font-weight:700;text-transform:uppercase;color:var(--spa-muted)">Categoría</label>
+                    <select name="categoria_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">Todas las categorías</option>
+                        @foreach($categorias as $c)
+                            <option value="{{ $c->id }}" {{ (string) $categoria === (string) $c->id ? 'selected' : '' }}>{{ $c->nombre }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @if($sucursales->isNotEmpty())
+                <div class="col-12 col-md-7">
+                    <label class="form-label mb-1 d-block" style="font-size:.73rem;font-weight:700;text-transform:uppercase;color:var(--spa-muted)">Sucursal</label>
+                    <div class="spa-pill-group">
+                        <a href="{{ $urlConFiltro(['sucursal_id' => null]) }}" class="spa-radio-pill text-decoration-none" style="--pill-color: var(--spa-secondary)">
+                            <span style="{{ !$sucursalId ? 'border-color:var(--spa-secondary);background:var(--spa-surface-soft);font-weight:700' : '' }}">Todas</span>
+                        </a>
+                        @foreach($sucursales as $s)
+                            @php $actS = (int) $sucursalId === (int) $s->id; $sc = $s->color ?: '#7a3d5e'; @endphp
+                            <a href="{{ $urlConFiltro(['sucursal_id' => $s->id]) }}" class="spa-radio-pill text-decoration-none" style="--pill-color: {{ $sc }}">
+                                <span style="{{ $actS ? 'border-color:' . $sc . ';background:color-mix(in srgb,' . $sc . ' 16%,#fff);font-weight:700' : '' }}">
+                                    <span class="spa-branch-dot" style="--branch-color: {{ $sc }}"></span>{{ $s->nombre }}@if($actS) <i class="bi bi-check2"></i>@endif
+                                </span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+            </div>
+            <div class="inv-chip-row mt-0 pt-2">
+                <span class="text-spa-muted me-1" style="font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:.35px">Mostrar:</span>
+                <a href="{{ $urlConFiltro(['uso' => null]) }}" class="inv-filter-chip {{ $uso === '' ? 'active' : '' }}">Todos</a>
+                <a href="{{ $urlConFiltro(['uso' => 'venta']) }}" class="inv-filter-chip {{ $uso === 'venta' ? 'active' : '' }}">
+                    <i class="bi bi-bag"></i> Venta
+                </a>
+                <a href="{{ $urlConFiltro(['uso' => 'interno']) }}" class="inv-filter-chip {{ $uso === 'interno' ? 'active' : '' }}">
+                    <i class="bi bi-droplet-half"></i> Uso interno
+                </a>
+                <a href="{{ $urlConFiltro(['uso' => 'ambos']) }}" class="inv-filter-chip {{ $uso === 'ambos' ? 'active' : '' }}">
+                    <i class="bi bi-layers"></i> Ambos
+                </a>
 
-            <span class="inv-chip-sep"></span>
+                <span class="inv-chip-sep"></span>
 
-            <a href="{{ $urlConFiltro(['stock_bajo' => $stockBajo ? null : 1]) }}"
-               class="inv-filter-chip is-danger {{ $stockBajo ? 'active' : '' }}">
-                <i class="bi bi-exclamation-triangle"></i>
-                Sólo stock bajo{{ $sucursalId ? ' (sucursal)' : '' }}
-            </a>
+                <a href="{{ $urlConFiltro(['stock_bajo' => $stockBajo ? null : 1]) }}"
+                   class="inv-filter-chip is-danger {{ $stockBajo ? 'active' : '' }}">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Sólo stock bajo{{ $sucursalId ? ' (sucursal)' : '' }}
+                </a>
+            </div>
         </div>
     </form>
+
+    <div id="prod-lista">
 
     @if($productos->isEmpty())
         <div class="text-center py-5 text-spa-muted">
@@ -680,11 +700,7 @@
                             </div>
                         </td>
                         <td data-label="Estado">
-                            @if($p->activo)
-                                <span class="spa-badge success">Activo</span>
-                            @else
-                                <span class="spa-badge danger">Inactivo</span>
-                            @endif
+                            @include('layouts.partials.estado_toggle', ['recurso' => 'productos', 'id' => $p->id, 'activo' => $p->activo, 'puede' => $esAdmin])
                         </td>
                         @if($esAdmin)
                         <td class="text-end tc-actions" style="white-space:nowrap">
@@ -733,7 +749,14 @@
             <div>{{ $productos->links() }}</div>
         </div>
     @endif
+    </div>
 </div>
+
+<nav class="spa-float-nav d-lg-none" id="prod-float-nav" data-spa-float-nav aria-label="Navegación rápida de productos">
+    <button type="button" class="spa-float-step is-active" data-spa-jump="#prod-kpis"><span class="num">1</span> Resumen</button>
+    <button type="button" class="spa-float-step" data-spa-jump="#prod-filtros"><span class="num">2</span> Filtros</button>
+    <button type="button" class="spa-float-step" data-spa-jump="#prod-lista"><span class="num">3</span> Lista</button>
+</nav>
 
 @if($esAdmin)
 {{-- Modal mover stock --}}
@@ -755,8 +778,12 @@
 
                 @if($sucursales->isNotEmpty())
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">Sucursal *</label>
-                    <select name="cabina_id" id="mStockCabina" class="form-select" required onchange="actualizarPreviewStock()"></select>
+                    <label class="form-label fw-semibold d-block">Sucursal *</label>
+                    @if($sucursales->count() <= 6)
+                        <div id="mStockCabinaPills" class="spa-pill-group"></div>
+                    @else
+                        <select name="cabina_id" id="mStockCabina" class="form-select" required onchange="actualizarPreviewStock()"></select>
+                    @endif
                 </div>
                 @endif
 
@@ -821,13 +848,21 @@
 
                 <div class="inv-transfer-grid mb-3">
                     <div>
-                        <label class="form-label fw-semibold">Origen *</label>
-                        <select name="cabina_origen_id" id="tOrigen" class="form-select" required onchange="actualizarPreviewTraspaso('origen')"></select>
+                        <label class="form-label fw-semibold d-block">Origen *</label>
+                        @if($sucursales->count() <= 6)
+                            <div id="tOrigenPills" class="spa-pill-group"></div>
+                        @else
+                            <select name="cabina_origen_id" id="tOrigen" class="form-select" required onchange="actualizarPreviewTraspaso('origen')"></select>
+                        @endif
                     </div>
                     <div class="inv-transfer-arrow" aria-hidden="true"><i class="bi bi-arrow-right"></i></div>
                     <div>
-                        <label class="form-label fw-semibold">Destino *</label>
-                        <select name="cabina_destino_id" id="tDestino" class="form-select" required onchange="actualizarPreviewTraspaso('destino')"></select>
+                        <label class="form-label fw-semibold d-block">Destino *</label>
+                        @if($sucursales->count() <= 6)
+                            <div id="tDestinoPills" class="spa-pill-group"></div>
+                        @else
+                            <select name="cabina_destino_id" id="tDestino" class="form-select" required onchange="actualizarPreviewTraspaso('destino')"></select>
+                        @endif
                     </div>
                 </div>
 
@@ -865,6 +900,37 @@ function escTxt(s) {
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function renderSucursalPills(container, name, stocks, selectedId, onChange, showQty = true, unidad = '') {
+    if (!container) return;
+    container.innerHTML = '';
+    (stocks || []).forEach((s) => {
+        const lbl = document.createElement('label');
+        lbl.className = 'spa-radio-pill';
+        lbl.style.setProperty('--pill-color', s.color || '#7a3d5e');
+
+        const inp = document.createElement('input');
+        inp.type = 'radio';
+        inp.name = name;
+        inp.value = String(s.id);
+        inp.dataset.qty = String(s.qty);
+        inp.dataset.nombre = s.nombre || '';
+        inp.required = true;
+        if (String(s.id) === String(selectedId)) inp.checked = true;
+        inp.addEventListener('change', onChange);
+
+        const span = document.createElement('span');
+        const dot = document.createElement('span');
+        dot.className = 'spa-branch-dot';
+        dot.style.setProperty('--branch-color', s.color || '#7a3d5e');
+        span.appendChild(dot);
+        span.appendChild(document.createTextNode(showQty ? `${s.nombre} (${s.qty}${unidad ? ' ' + unidad : ''})` : s.nombre));
+
+        lbl.appendChild(inp);
+        lbl.appendChild(span);
+        container.appendChild(lbl);
+    });
+}
+
 function abrirStock(p) {
     productoModalActual = p;
     document.getElementById('formStock').action = "{{ url('productos') }}/" + p.id + "/stock";
@@ -873,10 +939,14 @@ function abrirStock(p) {
     document.getElementById('mStockCant').value = 1;
     seleccionarTipoMov('entrada');
 
+    const stocks = p.stocks || [];
+    const pills = document.getElementById('mStockCabinaPills');
     const sel = document.getElementById('mStockCabina');
-    if (sel) {
+    if (pills) {
+        renderSucursalPills(pills, 'cabina_id', stocks, stocks[0]?.id ?? '', actualizarPreviewStock, true, p.unidad);
+    } else if (sel) {
         sel.innerHTML = '';
-        (p.stocks || []).forEach(s => {
+        stocks.forEach(s => {
             const opt = document.createElement('option');
             opt.value = s.id;
             opt.textContent = s.nombre + ' (disponible: ' + s.qty + ' ' + p.unidad + ')';
@@ -906,14 +976,15 @@ function sumarCantStock(delta) {
 function actualizarPreviewStock() {
     const box = document.getElementById('mStockPreview');
     const btn = document.getElementById('btnGuardarStock');
+    const radio = document.querySelector('#mStockCabinaPills input[name="cabina_id"]:checked');
     const sel = document.getElementById('mStockCabina');
     const inp = document.getElementById('mStockCant');
     const tipo = document.getElementById('mStockTipo')?.value || 'entrada';
     if (!box || !btn || !inp || !productoModalActual) return;
 
-    const opt = sel ? sel.options[sel.selectedIndex] : null;
-    const actual = opt ? (parseInt(opt.dataset.qty || '0', 10) || 0) : (productoModalActual.stock_actual || 0);
-    const nombreSuc = opt ? opt.dataset.nombre : 'Inventario';
+    const src = radio || (sel ? sel.options[sel.selectedIndex] : null);
+    const actual = src ? (parseInt(src.dataset.qty || '0', 10) || 0) : (productoModalActual.stock_actual || 0);
+    const nombreSuc = src ? src.dataset.nombre : 'Inventario';
     const cant = Math.max(0, parseInt(inp.value || '0', 10) || 0);
     const unidad = productoModalActual.unidad || 'u';
 
@@ -954,15 +1025,25 @@ function abrirTraspaso(p) {
     document.getElementById('tPStock').textContent = p.stock_actual + ' ' + p.unidad;
     document.getElementById('tCantidad').value = 1;
 
-    const selO = document.getElementById('tOrigen');
-    const selD = document.getElementById('tDestino');
-    if (!selO || !selD) return;
-    selO.innerHTML = '';
-    selD.innerHTML = '';
-
     const stocks = p.stocks || [];
     let defaultOrigenIdx = stocks.findIndex(s => s.qty > 0);
     if (defaultOrigenIdx < 0) defaultOrigenIdx = 0;
+    const defaultDestinoIdx = stocks.length > 1 ? (defaultOrigenIdx === 0 ? 1 : 0) : 0;
+
+    const pO = document.getElementById('tOrigenPills');
+    const pD = document.getElementById('tDestinoPills');
+    const selO = document.getElementById('tOrigen');
+    const selD = document.getElementById('tDestino');
+
+    if (pO && pD) {
+        renderSucursalPills(pO, 'cabina_origen_id', stocks, stocks[defaultOrigenIdx]?.id ?? '', () => actualizarPreviewTraspaso('origen'), true);
+        renderSucursalPills(pD, 'cabina_destino_id', stocks, stocks[defaultDestinoIdx]?.id ?? '', () => actualizarPreviewTraspaso('destino'), true);
+        actualizarPreviewTraspaso('init');
+        return;
+    }
+    if (!selO || !selD) return;
+    selO.innerHTML = '';
+    selD.innerHTML = '';
 
     stocks.forEach((s, i) => {
         const o = document.createElement('option');
@@ -988,37 +1069,68 @@ function abrirTraspaso(p) {
     actualizarPreviewTraspaso('init');
 }
 
-function llenarTodoTraspaso() {
+function getTraspasoEndpoints() {
+    const rO = document.querySelector('#tOrigenPills input[name="cabina_origen_id"]:checked');
+    const rD = document.querySelector('#tDestinoPills input[name="cabina_destino_id"]:checked');
+    if (rO || rD) {
+        return {
+            isPills: true,
+            orig: rO,
+            dest: rD,
+            allOrig: Array.from(document.querySelectorAll('#tOrigenPills input[name="cabina_origen_id"]')),
+            allDest: Array.from(document.querySelectorAll('#tDestinoPills input[name="cabina_destino_id"]')),
+        };
+    }
     const selO = document.getElementById('tOrigen');
+    const selD = document.getElementById('tDestino');
+    return {
+        isPills: false,
+        orig: selO ? selO.options[selO.selectedIndex] : null,
+        dest: selD ? selD.options[selD.selectedIndex] : null,
+        selO,
+        selD,
+    };
+}
+
+function llenarTodoTraspaso() {
+    const ep = getTraspasoEndpoints();
     const inp = document.getElementById('tCantidad');
-    if (!selO || !inp) return;
-    const disp = parseInt(selO.options[selO.selectedIndex]?.dataset?.qty || '0', 10);
+    if (!ep.orig || !inp) return;
+    const disp = parseInt(ep.orig.dataset?.qty || '0', 10);
     if (disp > 0) inp.value = disp;
     actualizarPreviewTraspaso('cant');
 }
 
 function actualizarPreviewTraspaso(changed) {
-    const selO = document.getElementById('tOrigen');
-    const selD = document.getElementById('tDestino');
+    const ep = getTraspasoEndpoints();
     const box = document.getElementById('tPreview');
     const inp = document.getElementById('tCantidad');
     const btn = document.getElementById('btnConfirmarTraspaso');
-    if (!selO || !selD || !box || !inp || !btn || !productoModalActual) return;
+    if (!box || !inp || !btn || !productoModalActual) return;
 
-    if (selD.value === selO.value && selD.options.length > 1) {
-        const target = changed === 'destino' ? selO : selD;
-        const other = changed === 'destino' ? selD : selO;
+    if (ep.isPills) {
+        if (ep.orig && ep.dest && ep.orig.value === ep.dest.value && ep.allOrig.length > 1) {
+            const list = changed === 'destino' ? ep.allOrig : ep.allDest;
+            const otherVal = changed === 'destino' ? ep.dest.value : ep.orig.value;
+            const alt = list.find((r) => r.value !== otherVal);
+            if (alt) alt.checked = true;
+        }
+    } else if (ep.selO && ep.selD && ep.selD.value === ep.selO.value && ep.selD.options.length > 1) {
+        const target = changed === 'destino' ? ep.selO : ep.selD;
+        const other = changed === 'destino' ? ep.selD : ep.selO;
         for (let i = 0; i < target.options.length; i++) {
             if (target.options[i].value !== other.value) { target.selectedIndex = i; break; }
         }
     }
 
-    const optO = selO.options[selO.selectedIndex];
-    const optD = selD.options[selD.selectedIndex];
-    const origQty = parseInt(optO?.dataset?.qty || '0', 10);
-    const destQty = parseInt(optD?.dataset?.qty || '0', 10);
-    const origNom = optO?.dataset?.nombre || 'Origen';
-    const destNom = optD?.dataset?.nombre || 'Destino';
+    const cur = getTraspasoEndpoints();
+    const optO = cur.orig;
+    const optD = cur.dest;
+    if (!optO || !optD) return;
+    const origQty = parseInt(optO.dataset?.qty || '0', 10);
+    const destQty = parseInt(optD.dataset?.qty || '0', 10);
+    const origNom = optO.dataset?.nombre || 'Origen';
+    const destNom = optD.dataset?.nombre || 'Destino';
     const cant = parseInt(inp.value || '0', 10) || 0;
     const unidad = productoModalActual.unidad || 'u';
 

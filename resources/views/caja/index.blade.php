@@ -134,9 +134,9 @@
                                 <span class="spa-badge success">{{ $sim }} {{ number_format($c->recibido, 2) }}</span>
                                 <small class="text-spa-muted d-block" style="font-size:.7rem">{{ $nombres[$c->confirmado_por] ?? '' }}</small>
                             @elseif(auth()->user()->esAdmin())
-                                <form method="POST" action="{{ route('caja.confirmar', $c->id) }}" class="d-inline-flex gap-1 justify-content-end">
+                                <form method="POST" action="{{ route('caja.confirmar', $c->id) }}" class="d-inline-flex flex-wrap gap-1 justify-content-end" style="max-width:100%">
                                     @csrf
-                                    <input type="number" step="0.10" min="0" name="recibido" class="form-control form-control-sm" style="width:105px" value="{{ number_format($c->contado, 2, '.', '') }}" required>
+                                    <input type="number" step="0.10" min="0" name="recibido" class="form-control form-control-sm" style="width:96px;max-width:100%" value="{{ number_format($c->contado, 2, '.', '') }}" required>
                                     <button class="btn btn-sm btn-spa-primary" title="Confirmar recepción"><i class="bi bi-check-lg"></i></button>
                                 </form>
                             @else

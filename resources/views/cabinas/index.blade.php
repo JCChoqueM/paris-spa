@@ -39,11 +39,7 @@
                         </td>
                         <td data-label="Dirección">{{ $c->descripcion ?? '—' }}</td>
                         <td data-label="Estado">
-                            @if($c->activo)
-                                <span class="spa-badge success">Activa</span>
-                            @else
-                                <span class="spa-badge danger">Inactiva</span>
-                            @endif
+                            @include('layouts.partials.estado_toggle', ['recurso' => 'sucursales', 'id' => $c->id, 'activo' => $c->activo, 'puede' => true, 'femenino' => true])
                         </td>
                         <td class="text-end tc-actions">
                             <button class="btn btn-spa-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#mCabina"
@@ -125,7 +121,8 @@ function abrirEditar(c) {
     document.getElementById('cNombre').value = c.nombre;
     document.getElementById('cDescripcion').value = c.descripcion || '';
     document.getElementById('cColor').value = c.color || '#d4a5c0';
-    document.getElementById('cActivo').checked = !!c.activo;
+    const btnEstado = document.querySelector(`[data-estado-key="sucursales:${c.id}"]`);
+    document.getElementById('cActivo').checked = btnEstado ? btnEstado.dataset.activo === '1' : !!c.activo;
 }
 </script>
 @endpush

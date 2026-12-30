@@ -277,7 +277,7 @@
             ''           => ['lbl' => 'Todos',      'cls' => 'secondary', 'dot' => 'var(--spa-secondary)', 'desc' => 'Mostrando citas de todos los estados.'],
             'pendiente'  => ['lbl' => 'Pendiente',  'cls' => 'warning',   'dot' => 'var(--spa-warning)',   'desc' => 'Ámbar · Cita registrada pendiente de confirmación.'],
             'confirmada' => ['lbl' => 'Confirmada', 'cls' => 'info',      'dot' => 'var(--spa-info)',      'desc' => 'Azul · Cita confirmada por el cliente.'],
-            'realizada'  => ['lbl' => 'Realizada',  'cls' => 'success',   'dot' => 'var(--spa-success)',   'desc' => 'Verde · Servicio atendido y completado.'],
+            'realizada'  => ['lbl' => 'Asistido',   'cls' => 'success',   'dot' => 'var(--spa-success)',   'desc' => 'Verde · Servicio atendido y completado.'],
             'cancelada'  => ['lbl' => 'Cancelada',  'cls' => 'danger',    'dot' => 'var(--spa-danger)',    'desc' => 'Rojo · Cita cancelada con anticipación.'],
             'no_show'    => ['lbl' => 'No asistió', 'cls' => 'noshow',    'dot' => 'var(--spa-noshow)',    'desc' => 'Morado · El cliente no se presentó a la cita.'],
         ];
@@ -294,6 +294,9 @@
                 <div class="agenda-search-box">
                     <i class="bi bi-search"></i>
                     <input type="text" name="q" value="{{ $filtros['q'] }}" class="form-control" placeholder="Buscar cliente o teléfono...">
+                    @if($filtros['q'] !== '')
+                        <a href="{{ route('citas.lista', array_diff_key($queryBase, ['q' => 1])) }}" class="spa-search-clear text-decoration-none" title="Limpiar búsqueda" aria-label="Limpiar búsqueda"><i class="bi bi-x-lg"></i></a>
+                    @endif
                 </div>
                 <button type="submit" class="btn btn-spa-secondary btn-sm agenda-search-btn">Buscar</button>
             </form>

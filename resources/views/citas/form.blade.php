@@ -1499,12 +1499,12 @@
         ? [
             'pendiente'  => ['label' => 'Pendiente',  'icon' => 'bi-hourglass-split', 'solid' => '#c97a16', 'bg' => '#ffefd6', 'border' => '#ecc383', 'text' => '#8a4b00'],
             'confirmada' => ['label' => 'Confirmada', 'icon' => 'bi-check-circle',    'solid' => '#2577c4', 'bg' => '#dceeff', 'border' => '#9ec7eb', 'text' => '#13497d'],
-            'realizada'  => ['label' => 'Realizada',  'icon' => 'bi-patch-check',     'solid' => '#26994d', 'bg' => '#daf5e3', 'border' => '#9adbb0', 'text' => '#155d2c'],
+            'realizada'  => ['label' => 'Asistido',   'icon' => 'bi-patch-check',     'solid' => '#26994d', 'bg' => '#daf5e3', 'border' => '#9adbb0', 'text' => '#155d2c'],
         ]
         : [
             'pendiente'  => ['label' => 'Pendiente',  'icon' => 'bi-hourglass-split', 'solid' => '#c97a16', 'bg' => '#ffefd6', 'border' => '#ecc383', 'text' => '#8a4b00'],
             'confirmada' => ['label' => 'Confirmada', 'icon' => 'bi-check-circle',    'solid' => '#2577c4', 'bg' => '#dceeff', 'border' => '#9ec7eb', 'text' => '#13497d'],
-            'realizada'  => ['label' => 'Realizada',  'icon' => 'bi-patch-check',     'solid' => '#26994d', 'bg' => '#daf5e3', 'border' => '#9adbb0', 'text' => '#155d2c'],
+            'realizada'  => ['label' => 'Asistido',   'icon' => 'bi-patch-check',     'solid' => '#26994d', 'bg' => '#daf5e3', 'border' => '#9adbb0', 'text' => '#155d2c'],
             'cancelada'  => ['label' => 'Cancelada',  'icon' => 'bi-x-circle',        'solid' => '#d63638', 'bg' => '#fde2e2', 'border' => '#eba2a3', 'text' => '#841c1d'],
             'no_show'    => ['label' => 'No asistió', 'icon' => 'bi-person-slash',    'solid' => '#7c3aed', 'bg' => '#ede5ff', 'border' => '#c6b0f5', 'text' => '#4c1d95'],
         ];
@@ -1528,7 +1528,7 @@
         <nav class="cf-mode-switch" aria-label="Modo de registro">
             @if(! $esCajero)
                 <a href="{{ route('citas.create', $paramsAgendar) }}" class="cf-mode-tab {{ ! $esSinCita ? 'active' : '' }}">
-                    <i class="bi bi-calendar-event"></i> Agendar cita
+                    <i class="bi bi-calendar-event"></i> Agendar siguiente cita
                 </a>
             @endif
             <a href="{{ route('citas.create', $paramsSinCita) }}" class="cf-mode-tab is-walkin {{ $esSinCita ? 'active' : '' }}">
@@ -1995,7 +1995,7 @@
                         </button>
                     @elseif(! $esEdicion)
                         <button type="submit" class="btn btn-spa-primary">
-                            <i class="bi bi-check2-circle"></i> Agendar cita
+                            <i class="bi bi-check2-circle"></i> Agendar siguiente cita
                         </button>
                         <button type="submit" name="cobrar" value="1" class="btn btn-spa-dark">
                             <i class="bi bi-cash-coin"></i> Agendar y cobrar

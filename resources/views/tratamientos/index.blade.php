@@ -20,24 +20,46 @@
         @endif
     </div>
 
-    <form method="GET" class="spa-filter-toolbar mb-3">
-        <div class="spa-search-box">
-            <i class="bi bi-search spa-search-ico"></i>
-            <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar tratamiento por nombre..."
-                   data-spa-quick-search="#tabla-tratamientos tbody tr" data-spa-clear="#clear-trat-q" data-spa-empty="#trat-q-empty">
-            <button type="button" id="clear-trat-q" class="spa-search-clear {{ $q ? '' : 'd-none' }}" aria-label="Limpiar búsqueda"
-                    onclick="const inp=this.previousElementSibling; inp.value=''; inp.dispatchEvent(new Event('input')); @if($q) window.location='{{ route('tratamientos.index', array_filter(['categoria_id' => $categoriaId])) }}'; @endif"><i class="bi bi-x-lg"></i></button>
+    @php $catActiva = $categorias->firstWhere('id', (int) $categoriaId); @endphp
+    <form method="GET" class="mb-3">
+        <input type="hidden" name="categoria_id" value="{{ $categoriaId }}">
+        <div class="spa-filter-toolbar">
+            <div class="spa-search-box">
+                <i class="bi bi-search spa-search-ico"></i>
+                <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar tratamiento por nombre..."
+                       data-spa-quick-search="#tabla-tratamientos tbody tr" data-spa-clear="#clear-trat-q" data-spa-empty="#trat-q-empty">
+                <button type="button" id="clear-trat-q" class="spa-search-clear {{ $q ? '' : 'd-none' }}" aria-label="Limpiar búsqueda"
+                        onclick="const inp=this.previousElementSibling; inp.value=''; inp.dispatchEvent(new Event('input')); @if($q) window.location='{{ route('tratamientos.index', array_filter(['categoria_id' => $categoriaId])) }}'; @endif"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <button type="button" class="spa-filter-btn {{ $catActiva ? 'is-active' : '' }}" data-spa-filter-toggle="#trat-filter-panel" aria-expanded="false">
+                @if($catActiva)
+                    <span class="spa-branch-dot" style="--branch-color: {{ $catActiva->color ?: '#7a3d5e' }}"></span>
+                    {{ $catActiva->nombre }}
+                @else
+                    <i class="bi bi-funnel"></i> Filtros
+                @endif
+                <i class="bi bi-chevron-down spa-filter-chev"></i>
+            </button>
+            @if($categoriaId || $q)
+                <a href="{{ route('tratamientos.index') }}" class="spa-filter-clear text-decoration-none" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
+            @endif
+            <button class="btn btn-spa-secondary"><i class="bi bi-search"></i></button>
         </div>
-        <select name="categoria_id" class="form-select" style="width:auto;min-width:210px" onchange="this.form.submit()">
-            <option value="">— Todas las categorías —</option>
-            @foreach($categorias as $cat)
-                <option value="{{ $cat->id }}" {{ (string) $categoriaId === (string) $cat->id ? 'selected' : '' }}>{{ $cat->nombre }}</option>
-            @endforeach
-        </select>
-        @if($categoriaId || $q)
-            <a href="{{ route('tratamientos.index') }}" class="spa-filter-clear text-decoration-none" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
-        @endif
-        <button class="btn btn-spa-secondary"><i class="bi bi-search"></i> Filtrar</button>
+        <div id="trat-filter-panel" class="spa-filter-panel" hidden>
+            <div class="spa-pill-group">
+                <a href="{{ route('tratamientos.index', array_filter(['q' => $q])) }}" class="spa-radio-pill text-decoration-none" style="--pill-color: var(--spa-secondary)">
+                    <span style="{{ !$categoriaId ? 'border-color:var(--spa-secondary);background:var(--spa-surface-soft);font-weight:700' : '' }}">Todas</span>
+                </a>
+                @foreach($categorias as $cat)
+                    @php $act = (string) $categoriaId === (string) $cat->id; $cc = $cat->color ?: '#7a3d5e'; @endphp
+                    <a href="{{ route('tratamientos.index', array_filter(['q' => $q, 'categoria_id' => $cat->id])) }}" class="spa-radio-pill text-decoration-none" style="--pill-color: {{ $cc }}">
+                        <span style="{{ $act ? 'border-color:' . $cc . ';background:color-mix(in srgb,' . $cc . ' 16%,#fff);font-weight:700' : '' }}">
+                            <span class="spa-branch-dot" style="--branch-color: {{ $cc }}"></span>{{ $cat->nombre }}@if($act) <i class="bi bi-check2"></i>@endif
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
     </form>
 
     @if($tratamientos->isEmpty())
@@ -70,8 +92,7 @@
                         <td data-label="Precio"><strong>{{ $sim }} {{ number_format($t->precio, 2) }}</strong></td>
                         <td data-label="Comisión">{{ $t->comision_porcentaje }}%</td>
                         <td data-label="Estado">
-                            @if($t->activo)<span class="spa-badge success">Activo</span>
-                            @else<span class="spa-badge danger">Inactivo</span>@endif
+                            @include('layouts.partials.estado_toggle', ['recurso' => 'tratamientos', 'id' => $t->id, 'activo' => $t->activo, 'puede' => auth()->user()?->esAdmin() ?? false])
                         </td>
                         @if(auth()->user()?->esAdmin())
                         <td class="text-end tc-actions">

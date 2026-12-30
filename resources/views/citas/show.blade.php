@@ -372,12 +372,16 @@
     $puedeAgendar = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
     $puedeCobrar = $user?->tieneRol(['admin', 'recepcionista', 'cajero', 'profesional']) ?? false;
     $puedeCambiarEstado = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
+    $planesPendientesDescuento = ($cita->cliente && isset($planesActivos))
+        ? $planesActivos->filter(fn ($pl) => $pl->sesiones_restantes > 0 && ! $cita->planSesionesRegistros->contains('plan_sesion_id', $pl->id))
+        : collect();
+    $hayPlanPendienteDescuento = $planesPendientesDescuento->isNotEmpty();
     $duracionTotal = (int) $cita->servicios->sum('duracion_min');
 
     $estadoMeta = [
         'pendiente'  => ['var' => 'var(--spa-warning)', 'bg' => 'var(--spa-warning-bg)', 'txt' => '#8a4b00', 'icon' => 'bi-hourglass-split',  'lbl' => 'Pendiente',  'desc' => 'Registrada y pendiente de confirmación.'],
         'confirmada' => ['var' => 'var(--spa-info)',    'bg' => 'var(--spa-info-bg)',    'txt' => '#13497d', 'icon' => 'bi-check-circle',     'lbl' => 'Confirmada', 'desc' => 'Confirmada por el cliente.'],
-        'realizada'  => ['var' => 'var(--spa-success)', 'bg' => 'var(--spa-success-bg)', 'txt' => '#155d2c', 'icon' => 'bi-patch-check-fill', 'lbl' => 'Realizada',  'desc' => 'Servicio atendido y completado.'],
+        'realizada'  => ['var' => 'var(--spa-success)', 'bg' => 'var(--spa-success-bg)', 'txt' => '#155d2c', 'icon' => 'bi-patch-check-fill', 'lbl' => 'Asistido',   'desc' => 'Servicio atendido y completado.'],
         'cancelada'  => ['var' => 'var(--spa-danger)',  'bg' => 'var(--spa-danger-bg)',  'txt' => '#841c1d', 'icon' => 'bi-x-circle',         'lbl' => 'Cancelada',  'desc' => 'Cita cancelada con anticipación.'],
         'no_show'    => ['var' => 'var(--spa-noshow)',  'bg' => 'var(--spa-noshow-bg)',  'txt' => '#4c1d95', 'icon' => 'bi-person-x-fill',    'lbl' => 'No asistió', 'desc' => 'El cliente no se presentó a la cita.'],
     ];
@@ -443,7 +447,13 @@
                         <i class="bi bi-receipt"></i> Ver recibo ({{ $cita->ventaActiva->numero }})
                     </a>
                 @elseif(!in_array($cita->estado, ['cancelada', 'no_show'], true))
-                    <a href="{{ route('ventas.tpv', ['cita_id' => $cita->id]) }}" class="btn" style="background:var(--spa-success);color:#fff">
+                    @if($hayPlanPendienteDescuento)
+                        <a href="#sec-cita-planes" class="btn" style="background:#D97706;color:#fff">
+                            <i class="bi bi-layers"></i> Descontar del plan
+                        </a>
+                    @endif
+                    <a href="{{ route('ventas.tpv', ['cita_id' => $cita->id]) }}" class="btn" style="background:var(--spa-success);color:#fff"
+                       @if($hayPlanPendienteDescuento) title="Atención: el cliente tiene un plan activo. Úsalo solo si vas a cobrar servicios o productos aparte del paquete." @endif>
                         <i class="bi bi-cash-coin"></i> Cobrar cita
                     </a>
                 @endif
@@ -628,7 +638,7 @@
                 @else
                     <form action="{{ route('citas.productos.store', $cita) }}" method="POST" class="row g-2 align-items-end pt-2" style="border-top:1px dashed var(--spa-border-soft)">
                         @csrf
-                        <div class="col-12 col-md-5">
+                        <div class="col-12 col-md-4">
                             <label class="form-label mb-1" style="font-size:.76rem;color:var(--spa-muted)">Producto (uso interno) *</label>
                             <select name="producto_id" id="cpProductoId" class="form-select form-select-sm" required onchange="actualizarStockUsoInterno()">
                                 <option value="">— Seleccionar —</option>
@@ -646,20 +656,35 @@
                             </select>
                         </div>
                         @if($cabinas->isNotEmpty())
-                        <div class="col-7 col-md-3">
-                            <label class="form-label mb-1" style="font-size:.76rem;color:var(--spa-muted)">Sucursal *</label>
-                            <select name="cabina_id" id="cpCabinaId" class="form-select form-select-sm" required onchange="actualizarStockUsoInterno()">
-                                @foreach($cabinas as $cab)
-                                    <option value="{{ $cab->id }}" {{ (int) $cita->cabina_id === (int) $cab->id ? 'selected' : '' }}>{{ $cab->nombre }}</option>
-                                @endforeach
-                            </select>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label mb-1 d-block" style="font-size:.76rem;color:var(--spa-muted)">Sucursal *</label>
+                            @if($cabinas->count() <= 6)
+                                <div class="spa-pill-group">
+                                    @foreach($cabinas as $cab)
+                                        @php $cc = $cab->color ?: '#7a3d5e'; @endphp
+                                        <label class="spa-radio-pill" style="--pill-color: {{ $cc }}">
+                                            <input type="radio" name="cabina_id" value="{{ $cab->id }}"
+                                                   class="cp-cabina-radio"
+                                                   {{ (int) ($cita->cabina_id ?: $cabinas->first()?->id) === (int) $cab->id ? 'checked' : '' }}
+                                                   onchange="actualizarStockUsoInterno()">
+                                            <span><span class="spa-branch-dot" style="--branch-color: {{ $cc }}"></span>{{ $cab->nombre }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @else
+                                <select name="cabina_id" id="cpCabinaId" class="form-select form-select-sm" required onchange="actualizarStockUsoInterno()">
+                                    @foreach($cabinas as $cab)
+                                        <option value="{{ $cab->id }}" {{ (int) $cita->cabina_id === (int) $cab->id ? 'selected' : '' }}>{{ $cab->nombre }}</option>
+                                    @endforeach
+                                </select>
+                            @endif
                         </div>
                         @endif
                         <div class="col-5 col-md-2">
                             <label class="form-label mb-1" style="font-size:.76rem;color:var(--spa-muted)">Cant. *</label>
                             <input type="number" name="cantidad" id="cpCantidad" class="form-control form-control-sm" min="1" value="1" required>
                         </div>
-                        <div class="col-12 col-md-2">
+                        <div class="col-7 col-md-2">
                             <button type="submit" id="cpBtnAdd" class="btn btn-spa-primary btn-sm w-100"><i class="bi bi-plus-lg"></i> Usar</button>
                         </div>
                         <div class="col-12">
@@ -670,6 +695,52 @@
                 @endif
             @endif
         </div>
+
+        {{-- Planes de sesiones activos del cliente --}}
+        @if($cita->cliente && isset($planesActivos) && $planesActivos->isNotEmpty())
+            <div class="spa-card" id="sec-cita-planes" @if($hayPlanPendienteDescuento && $cita->estado === 'realizada' && ! $cita->ventaActiva) style="border:1.5px solid #F0C36D;background:#FFFDF6" @endif>
+                <h5 class="cita-section-title mb-2"><i class="bi bi-layers"></i> Planes de sesiones activos</h5>
+                @if($hayPlanPendienteDescuento && ! $cita->ventaActiva && ! in_array($cita->estado, ['cancelada', 'no_show'], true))
+                    <div class="p-2 px-3 mb-2 rounded border d-flex align-items-start gap-2" style="background:#FFF8E7;border-color:#F0C36D !important;color:#6E4B00;font-size:.8rem">
+                        <i class="bi bi-exclamation-circle-fill flex-shrink-0 mt-1" style="color:#B7791F"></i>
+                        <div>
+                            <strong>Evita cobrar doble:</strong> si esta cita pertenece al plan del cliente, pulsa <strong>Descontar sesión</strong> abajo y no la cobres de nuevo en el TPV. Los pagos pendientes se cobran en <strong>Planes de sesiones → Pagos y abonos</strong>.
+                        </div>
+                    </div>
+                @endif
+                <div class="d-flex flex-column gap-2">
+                    @foreach($planesActivos as $pl)
+                        @php $yaVinculada = $cita->planSesionesRegistros->contains('plan_sesion_id', $pl->id); @endphp
+                        <div class="p-2 px-3 rounded border d-flex justify-content-between align-items-center flex-wrap gap-2" style="background:var(--spa-surface-tint);font-size:.84rem">
+                            <div>
+                                <a href="{{ route('planes.show', $pl) }}" class="fw-bold text-decoration-none" style="color:var(--spa-secondary-dark)">{{ $pl->titulo }}</a>
+                                <div class="text-spa-muted tabular-nums" style="font-size:.76rem">
+                                    {{ $pl->sesiones_realizadas }}/{{ $pl->sesiones_total }} sesiones
+                                    @if($pl->saldo_pendiente > 0.009)
+                                        · <span class="text-danger">Saldo: {{ $sim ?? ($configEmpresa?->simbolo_moneda ?? 'Bs') }} {{ number_format($pl->saldo_pendiente, 2) }}</span>
+                                    @else
+                                        · <span class="text-success">Pagado</span>
+                                    @endif
+                                </div>
+                            </div>
+                            @if($yaVinculada)
+                                <span class="spa-badge success"><i class="bi bi-check2"></i> Sesión descontada</span>
+                            @elseif($puedeCambiarEstado && $pl->sesiones_restantes > 0)
+                                <form method="POST" action="{{ route('planes.sesiones.store', $pl) }}">
+                                    @csrf
+                                    <input type="hidden" name="fecha" value="{{ $cita->fecha->format('Y-m-d') }}">
+                                    <input type="hidden" name="cabina_id" value="{{ $cita->cabina_id }}">
+                                    <input type="hidden" name="cita_id" value="{{ $cita->id }}">
+                                    <input type="hidden" name="profesional_id" value="{{ $cita->profesional_id }}">
+                                    <input type="hidden" name="nota" value="Descontada desde cita #{{ $cita->id }}">
+                                    <button type="submit" class="btn btn-sm btn-spa-primary"><i class="bi bi-check2-square"></i> Descontar sesión</button>
+                                </form>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
 
         {{-- Acceso rápido al historial clínico vinculado a esta cita --}}
         @if($cita->cliente)
@@ -1067,6 +1138,7 @@
 function actualizarStockUsoInterno() {
     const selP = document.getElementById('cpProductoId');
     const selC = document.getElementById('cpCabinaId');
+    const radioC = document.querySelector('.cp-cabina-radio:checked');
     const inp = document.getElementById('cpCantidad');
     const info = document.getElementById('cpStockInfo');
     const btn = document.getElementById('cpBtnAdd');
@@ -1082,13 +1154,13 @@ function actualizarStockUsoInterno() {
 
     let stocks = {};
     try { stocks = JSON.parse(opt.dataset.stocks || '{}'); } catch (e) { stocks = {}; }
-    const cabId = selC ? String(selC.value) : '';
+    const cabId = radioC ? String(radioC.value) : (selC ? String(selC.value) : '');
     const unidad = opt.dataset.unidad || 'u';
     const disp = (cabId && Object.prototype.hasOwnProperty.call(stocks, cabId))
         ? (parseInt(stocks[cabId], 10) || 0)
         : 0;
 
-    if (selC) {
+    if (cabId) {
         if (disp <= 0) {
             info.innerHTML = '<span class="text-danger fw-semibold"><i class="bi bi-exclamation-circle"></i> Sin stock disponible en esta sucursal.</span>';
             inp.max = 1;

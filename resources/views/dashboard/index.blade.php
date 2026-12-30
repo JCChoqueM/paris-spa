@@ -378,7 +378,7 @@
 
     {{-- KPIs --}}
     @php $kpiColClass = 'col-12 col-sm-6 col-xl-3'; @endphp
-    <div class="row g-2 g-md-3 mb-3">
+    <div id="dash-kpis" class="row g-2 g-md-3 mb-3">
         <div class="{{ $kpiColClass }}">
             <div class="spa-stat h-100">
                 <div class="icon"><i class="bi bi-calendar-event"></i></div>
@@ -406,7 +406,7 @@
             <div class="{{ $kpiColClass }}">
                 <div class="spa-stat success h-100">
                     <div class="icon"><i class="bi bi-check2-circle"></i></div>
-                    <div class="label">Mis citas realizadas</div>
+                    <div class="label">Mis citas (asistido)</div>
                     <div class="value tabular-nums">{{ $stats['mis_citas_mes'] }}</div>
                     <div class="meta"><i class="bi bi-calendar"></i> Este mes</div>
                 </div>
@@ -450,7 +450,7 @@
     </div>
 
     {{-- Gráficos principales --}}
-    <div class="row g-3 mb-3">
+    <div id="dash-graficos" class="row g-3 mb-3">
         @if($permisos['verFinanzasAdmin'])
             <div class="col-12 col-xl-8">
                 <div class="chart-card">
@@ -648,7 +648,7 @@
     </div>
 
     {{-- Próximas citas + Top profesionales + equipo --}}
-    <div class="row g-3">
+    <div id="dash-citas" class="row g-3">
         <div class="col-12 {{ $permisos['verFinanzasAdmin'] ? 'col-xl-7' : '' }}">
             <div class="chart-card">
                 <div class="chart-header">
@@ -713,7 +713,7 @@
                     <div class="chart-header">
                         <div>
                             <h3 class="chart-title"><i class="bi bi-trophy-fill text-spa-primary"></i> Top profesionales</h3>
-                            <p class="chart-subtitle">Citas realizadas (últimos 30 días)</p>
+                            <p class="chart-subtitle">Citas con asistencia (últimos 30 días)</p>
                         </div>
                     </div>
 
@@ -755,6 +755,12 @@
             </div>
         @endif
     </div>
+
+    <nav class="spa-float-nav d-lg-none" id="dash-float-nav" data-spa-float-nav aria-label="Navegación rápida del dashboard">
+        <button type="button" class="spa-float-step is-active" data-spa-jump="#dash-kpis"><span class="num">1</span> Resumen</button>
+        <button type="button" class="spa-float-step" data-spa-jump="#dash-graficos"><span class="num">2</span> Gráficos</button>
+        <button type="button" class="spa-float-step" data-spa-jump="#dash-citas"><span class="num">3</span> Citas</button>
+    </nav>
 @endsection
 
 @push('scripts')

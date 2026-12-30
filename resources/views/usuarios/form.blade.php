@@ -13,12 +13,16 @@
         </div>
         <div class="row g-3">
             <div class="col-md-6"><label class="form-label">Nombre *</label><input type="text" name="name" class="form-control" required value="{{ old('name', $usuario->name) }}"></div>
-            <div class="col-md-6"><label class="form-label">Rol *</label>
-                <select name="rol" class="form-select" required>
-                    @foreach(['admin'=>'Administrador','recepcionista'=>'Recepcionista','profesional'=>'Profesional','cajero'=>'Cajero'] as $v=>$l)
-                        <option value="{{ $v }}" {{ old('rol', $usuario->rol) === $v ? 'selected' : '' }}>{{ $l }}</option>
+            <div class="col-md-6">
+                <label class="form-label d-block">Rol *</label>
+                <div class="spa-pill-group">
+                    @foreach(['admin'=>['Administrador','bi-shield-check'],'recepcionista'=>['Recepcionista','bi-headset'],'profesional'=>['Profesional','bi-flower2'],'cajero'=>['Cajero','bi-cash-stack']] as $v=>[$l,$ico])
+                        <label class="spa-radio-pill" style="--pill-color: var(--spa-primary-dark)">
+                            <input type="radio" name="rol" value="{{ $v }}" {{ old('rol', $usuario->rol ?: 'recepcionista') === $v ? 'checked' : '' }} required>
+                            <span><i class="bi {{ $ico }}"></i> {{ $l }}</span>
+                        </label>
                     @endforeach
-                </select>
+                </div>
             </div>
             <div class="col-md-6"><label class="form-label">Email *</label><input type="email" name="email" class="form-control" required value="{{ old('email', $usuario->email) }}"></div>
             <div class="col-md-6"><label class="form-label">Teléfono</label><input type="text" name="telefono" class="form-control" value="{{ old('telefono', $usuario->telefono) }}"></div>

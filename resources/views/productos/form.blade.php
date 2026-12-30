@@ -157,22 +157,35 @@
                     <input type="text" name="unidad" class="form-control" value="{{ old('unidad', $producto->unidad ?? 'unidad') }}" placeholder="unidad, ml, frasco...">
                 </div>
                 @if(!$producto->exists && $sucursales->isNotEmpty())
-                    <div class="col-6 col-md-3">
-                        <label class="form-label">Sucursal inicial</label>
-                        <select name="cabina_inicial_id" class="form-select">
-                            @foreach($sucursales as $s)
-                                <option value="{{ $s->id }}" {{ (string) old('cabina_inicial_id') === (string) $s->id ? 'selected' : '' }}>{{ $s->nombre }}</option>
-                            @endforeach
-                        </select>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label d-block">Sucursal inicial</label>
+                        @if($sucursales->count() <= 6)
+                            <div class="spa-pill-group">
+                                @foreach($sucursales as $s)
+                                    @php $sc = $s->color ?: '#7a3d5e'; @endphp
+                                    <label class="spa-radio-pill" style="--pill-color: {{ $sc }}">
+                                        <input type="radio" name="cabina_inicial_id" value="{{ $s->id }}" {{ (string) old('cabina_inicial_id', $sucursales->first()?->id) === (string) $s->id ? 'checked' : '' }}>
+                                        <span><span class="spa-branch-dot" style="--branch-color: {{ $sc }}"></span>{{ $s->nombre }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @else
+                            <select name="cabina_inicial_id" class="form-select">
+                                @foreach($sucursales as $s)
+                                    <option value="{{ $s->id }}" {{ (string) old('cabina_inicial_id') === (string) $s->id ? 'selected' : '' }}>{{ $s->nombre }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                     </div>
                 @elseif($producto->exists && $sucursales->isNotEmpty())
                     <div class="col-12">
                         <label class="form-label d-block mb-1" style="font-size:.82rem;color:var(--spa-muted)">Distribución actual por sucursal</label>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach($sucursales as $s)
-                                @php $qty = (int) ($producto->stocks->firstWhere('cabina_id', $s->id)?->stock_actual ?? 0); @endphp
-                                <span class="spa-badge {{ $qty <= 0 ? 'danger' : ($qty <= $producto->stock_minimo ? 'warning' : 'success') }}" style="font-size:.8rem">
-                                    {{ $s->nombre }}: <strong>{{ $qty }} {{ $producto->unidad }}</strong>
+                                @php $qty = (int) ($producto->stocks->firstWhere('cabina_id', $s->id)?->stock_actual ?? 0); $sc = $s->color ?: '#7a3d5e'; @endphp
+                                <span class="spa-branch-pill" style="--branch-color: {{ $sc }}; font-size:.8rem">
+                                    <span class="spa-branch-dot"></span>
+                                    {{ $s->nombre }}: <strong class="{{ $qty <= 0 ? 'text-danger' : ($qty <= $producto->stock_minimo ? 'text-warning' : 'text-success') }} tabular-nums">{{ $qty }} {{ $producto->unidad }}</strong>
                                 </span>
                             @endforeach
                         </div>

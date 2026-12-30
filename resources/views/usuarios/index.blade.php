@@ -36,7 +36,7 @@
                         </td>
                         <td data-label="Email">{{ $u->email }}</td>
                         <td data-label="Rol"><span class="spa-badge dark">{{ $u->rol_nombre }}</span></td>
-                        <td data-label="Estado">@if($u->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
+                        <td data-label="Estado">@include('layouts.partials.estado_toggle', ['recurso' => 'usuarios', 'id' => $u->id, 'activo' => $u->activo, 'puede' => true, 'selfLocked' => $u->id === auth()->id()])</td>
                         <td class="text-end tc-actions">
                             <a href="{{ route('usuarios.edit', $u) }}" class="btn btn-spa-secondary btn-sm"><i class="bi bi-pencil"></i></a>
                             @if($u->id !== auth()->id())

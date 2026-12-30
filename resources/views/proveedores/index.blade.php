@@ -40,7 +40,7 @@
                         <td data-label="Teléfono">{{ $p->telefono ?? '—' }}</td>
                         <td data-label="Email"><small>{{ $p->email ?? '—' }}</small></td>
                         <td data-label="Productos"><span class="spa-badge">{{ $p->productos_count }}</span></td>
-                        <td data-label="Estado">@if($p->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
+                        <td data-label="Estado">@include('layouts.partials.estado_toggle', ['recurso' => 'proveedores', 'id' => $p->id, 'activo' => $p->activo, 'puede' => true])</td>
                         <td class="text-end tc-actions">
                             <a href="{{ route('proveedores.edit', $p) }}" class="btn btn-spa-secondary btn-sm"><i class="bi bi-pencil"></i></a>
                             <form action="{{ route('proveedores.destroy', $p) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar?')">

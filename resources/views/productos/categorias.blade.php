@@ -23,7 +23,7 @@
                     <tr>
                         <td class="tc-head"><strong>{{ $c->nombre }}</strong></td>
                         <td data-label="Productos"><span class="spa-badge">{{ $c->productos_count }}</span></td>
-                        <td data-label="Estado">@if($c->activo)<span class="spa-badge success">Activa</span>@else<span class="spa-badge danger">Inactiva</span>@endif</td>
+                        <td data-label="Estado">@include('layouts.partials.estado_toggle', ['recurso' => 'categorias-productos', 'id' => $c->id, 'activo' => $c->activo, 'puede' => true, 'femenino' => true])</td>
                         <td class="text-end tc-actions">
                             <button class="btn btn-spa-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#mCat" onclick='abrirEditar(@json($c))'><i class="bi bi-pencil"></i></button>
                             <form action="{{ route('categorias-productos.destroy', $c) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar?')">
@@ -66,7 +66,8 @@ function abrirEditar(c) {
     document.getElementById('f').action = "{{ url('categorias-productos') }}/" + c.id;
     document.getElementById('met').value = 'PUT';
     document.getElementById('t').innerHTML = '<i class="bi bi-pencil"></i> Editar categoría';
-    document.getElementById('cN').value = c.nombre; document.getElementById('cA').checked = !!c.activo;
+    const btnEstado = document.querySelector(`[data-estado-key="categorias-productos:${c.id}"]`);
+    document.getElementById('cN').value = c.nombre; document.getElementById('cA').checked = btnEstado ? btnEstado.dataset.activo === '1' : !!c.activo;
 }
 </script>
 @endpush

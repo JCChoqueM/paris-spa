@@ -20,12 +20,15 @@
                        value="{{ old('name', $empleado->name) }}">
             </div>
             <div class="col-md-6">
-                <label class="form-label">Rol *</label>
-                <select name="rol" class="form-select" required>
-                    @foreach(['admin'=>'Administrador','recepcionista'=>'Recepcionista','profesional'=>'Profesional','cajero'=>'Cajero'] as $v=>$l)
-                        <option value="{{ $v }}" {{ old('rol', $empleado->rol) === $v ? 'selected' : '' }}>{{ $l }}</option>
+                <label class="form-label d-block">Rol *</label>
+                <div class="spa-pill-group">
+                    @foreach(['admin'=>['Administrador','bi-shield-check'],'recepcionista'=>['Recepcionista','bi-headset'],'profesional'=>['Profesional','bi-flower2'],'cajero'=>['Cajero','bi-cash-stack']] as $v=>[$l,$ico])
+                        <label class="spa-radio-pill" style="--pill-color: var(--spa-primary-dark)">
+                            <input type="radio" name="rol" value="{{ $v }}" {{ old('rol', $empleado->rol ?: 'profesional') === $v ? 'checked' : '' }} required>
+                            <span><i class="bi {{ $ico }}"></i> {{ $l }}</span>
+                        </label>
                     @endforeach
-                </select>
+                </div>
             </div>
             <div class="col-md-6">
                 <label class="form-label">Correo electrónico *</label>

@@ -143,7 +143,7 @@ class DashboardController extends Controller
         $estadosLabel = [
             'pendiente'  => 'Pendientes',
             'confirmada' => 'Confirmadas',
-            'realizada'  => 'Realizadas',
+            'realizada'  => 'Asistidos',
             'cancelada'  => 'Canceladas',
             'no_show'    => 'No asistieron',
         ];

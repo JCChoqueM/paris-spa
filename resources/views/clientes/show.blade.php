@@ -51,6 +51,7 @@
     $user = auth()->user();
     $sim = $configEmpresa?->simbolo_moneda ?? 'Bs';
     $puedeEditarCliente = $user?->tieneRol(['admin', 'recepcionista', 'cajero']) ?? false;
+    $puedeCrearPlan = $user?->tieneRol(['admin', 'recepcionista', 'cajero', 'profesional']) ?? false;
     $puedeRegistrarHistorial = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
     $puedeAgendar = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
     $esAdmin = $user?->esAdmin() ?? false;
@@ -69,7 +70,7 @@
             <h3 style="color:#fff;margin:0 0 .25rem">{{ $cliente->nombre_completo }}</h3>
             @if($cliente->fecha_nacimiento)<div style="opacity:.85;font-size:.9rem">{{ $cliente->edad }} años · {{ $cliente->fecha_nacimiento->locale('es')->isoFormat('D MMM YYYY') }}</div>@endif
             <div style="margin-top:1rem">
-                @if($cliente->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif
+                @include('layouts.partials.estado_toggle', ['recurso' => 'clientes', 'id' => $cliente->id, 'activo' => $cliente->activo, 'puede' => $puedeEditarCliente])
                 @if($cliente->acepta_marketing)<span class="spa-badge info">Acepta promos</span>@endif
             </div>
             <hr style="border-color:rgba(255,255,255,.2);margin:1.2rem 0">
@@ -89,7 +90,10 @@
         </div>
 
         @if($cliente->alergias)
-            <div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i><div><strong>Alergias / Contraindicaciones</strong><br>{{ $cliente->alergias }}</div></div>
+            <div class="spa-allergy-note mb-3">
+                <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+                <div><strong>Alergias / Contraindicaciones</strong><br>{{ $cliente->alergias }}</div>
+            </div>
         @endif
 
         @if($cliente->notas)
@@ -103,6 +107,39 @@
             <div class="{{ $statCol }}"><div class="spa-stat"><div class="icon"><i class="bi bi-calendar-event"></i></div><div class="label">Citas</div><div class="value">{{ $cliente->citas->count() }}</div></div></div>
             @if($puedeEditarCliente)
                 <div class="{{ $statCol }}"><div class="spa-stat success"><div class="icon"><i class="bi bi-cash-coin"></i></div><div class="label">Total gastado</div><div class="value">{{ $sim }} {{ number_format($cliente->ventas->sum('total'), 2) }}</div></div></div>
+            @endif
+        </div>
+
+        {{-- Planes de sesiones del cliente --}}
+        <div class="spa-card mb-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h5 class="mb-0" style="color:var(--spa-secondary)"><i class="bi bi-layers text-spa-primary"></i> Planes de sesiones</h5>
+                @if($puedeCrearPlan)
+                    <a href="{{ route('planes.create', ['cliente_id' => $cliente->id]) }}" class="btn btn-sm btn-spa-primary">
+                        <i class="bi bi-plus-lg"></i> Nuevo plan
+                    </a>
+                @endif
+            </div>
+            @if($cliente->planesSesiones->isEmpty())
+                <p class="text-spa-muted mb-0" style="font-size:.86rem">Este cliente aún no tiene planes de varias sesiones.</p>
+            @else
+                <div class="d-flex flex-column gap-2">
+                    @foreach($cliente->planesSesiones as $pl)
+                        <a href="{{ route('planes.show', $pl) }}" class="text-decoration-none p-2 px-3 rounded border d-flex justify-content-between align-items-center flex-wrap gap-2" style="color:inherit;background:var(--spa-surface-tint)">
+                            <div>
+                                <strong>{{ $pl->titulo }}</strong>
+                                <span class="spa-badge {{ $pl->estado_badge }} ms-1" style="font-size:.66rem">{{ $pl->estado_label }}</span>
+                                <div class="text-spa-muted tabular-nums" style="font-size:.78rem">
+                                    Sesiones: <strong>{{ $pl->sesiones_realizadas }}/{{ $pl->sesiones_total }}</strong>
+                                    · Pagado: {{ $sim }} {{ number_format($pl->total_pagado, 2) }} / {{ $sim }} {{ number_format($pl->total_acordado, 2) }}
+                                </div>
+                            </div>
+                            <span class="spa-badge {{ $pl->estado_pago_badge }} tabular-nums">
+                                {{ $pl->saldo_pendiente > 0.009 ? 'Saldo: ' . $sim . ' ' . number_format($pl->saldo_pendiente, 2) : 'Pagado' }}
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
             @endif
         </div>
 
@@ -132,7 +169,7 @@
                             }
                         @endphp
                         <a href="{{ route('citas.create', $paramsAgendar) }}" class="btn btn-sm btn-spa-primary">
-                            <i class="bi bi-calendar-plus"></i> Agendar cita
+                            <i class="bi bi-calendar-plus"></i> Agendar siguiente cita
                         </a>
                     @endif
                 </div>

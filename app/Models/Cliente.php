@@ -38,6 +38,11 @@ class Cliente extends Model
         return $this->hasOne(ClienteHistorial::class)->orderByDesc('fecha')->orderByDesc('id');
     }
 
+    public function planesSesiones()
+    {
+        return $this->hasMany(PlanSesion::class)->orderByDesc('id');
+    }
+
     public function getNombreCompletoAttribute(): string
     {
         return trim($this->nombre . ' ' . $this->apellido);

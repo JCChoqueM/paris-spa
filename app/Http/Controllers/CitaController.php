@@ -201,12 +201,23 @@ class CitaController extends Controller
 
         $cfgAgenda = $this->obtenerConfigAgenda();
 
+        $planesActivos = $cita->cliente_id
+            ? \App\Models\PlanSesion::where('cliente_id', $cita->cliente_id)
+                ->where('estado', 'activo')
+                ->with(['registros', 'pagos.venta:id,estado'])
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $cita->loadMissing('planSesionesRegistros');
+
         return view('citas.show', [
             'cita'              => $cita,
             'configAgenda'      => $cfgAgenda,
             'profesionales'     => User::where('rol', 'profesional')->where('activo', true)->orderBy('name')->get(['id', 'name']),
             'cabinas'           => Cabina::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'color']),
             'productosInternos' => Producto::activos()->paraUsoInterno()->with('stocks')->orderBy('nombre')->get(),
+            'planesActivos'     => $planesActivos,
         ]);
     }
 
@@ -394,7 +405,22 @@ class CitaController extends Controller
                 $cita->update($updateEstado);
 
                 if ($nuevoEstado === 'realizada') {
-                    return 'Atendida por ' . auth()->user()->name . '.';
+                    $msg = 'Atendida por ' . auth()->user()->name . '.';
+                    if ($cita->cliente_id) {
+                        $yaDescontados = $cita->planSesionesRegistros()->pluck('plan_sesion_id');
+                        $planesPend = \App\Models\PlanSesion::where('cliente_id', $cita->cliente_id)
+                            ->where('estado', 'activo')
+                            ->when($yaDescontados->isNotEmpty(), fn ($q) => $q->whereNotIn('id', $yaDescontados))
+                            ->with(['registros'])
+                            ->get()
+                            ->filter(fn ($p) => $p->sesiones_restantes > 0)
+                            ->count();
+                        if ($planesPend > 0) {
+                            $txt = $planesPend === 1 ? '1 plan de sesiones activo' : "{$planesPend} planes de sesiones activos";
+                            $msg .= " Este cliente tiene {$txt}: si corresponde al paquete, pulsa «Descontar sesión» y no la cobres de nuevo en el TPV.";
+                        }
+                    }
+                    return $msg;
                 }
 
                 return null;

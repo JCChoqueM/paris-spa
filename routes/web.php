@@ -11,9 +11,12 @@ use App\Http\Controllers\ClienteHistorialController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmpleadoController;
+use App\Http\Controllers\EstadoController;
+use App\Http\Controllers\PlanSesionController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ReporteController;
+use App\Http\Controllers\ResumenController;
 use App\Http\Controllers\SistemaController;
 use App\Http\Controllers\TratamientoController;
 use App\Http\Controllers\UsuarioController;
@@ -34,6 +37,7 @@ Route::post('logout', [LoginController::class, 'logout'])->middleware('auth')->n
 // Zona autenticada (todos los roles: admin, recepcionista, cajero, profesional)
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('resumen', [ResumenController::class, 'index'])->name('resumen.index');
 
     /* ======= Lectura y operación básica (todos los roles) ======= */
     Route::get('clientes', [ClienteController::class, 'index'])->name('clientes.index');
@@ -42,11 +46,13 @@ Route::middleware('auth')->group(function () {
     Route::get('citas', [CitaController::class, 'index'])->name('citas.index');
     Route::get('tratamientos', [TratamientoController::class, 'index'])->name('tratamientos.index');
     Route::get('productos', [ProductoController::class, 'index'])->name('productos.index');
+    Route::get('planes', [PlanSesionController::class, 'index'])->name('planes.index');
 
     Route::resource('citas', CitaController::class)->only(['create', 'store']); // cajero: solo "sin cita"
     Route::get('caja', [CajaController::class, 'index'])->name('caja.index');
     Route::post('caja/cerrar', [CajaController::class, 'cerrar'])->name('caja.cerrar');
     Route::post('caja/{cierre}/confirmar', [CajaController::class, 'confirmar'])->middleware('role:admin')->name('caja.confirmar');
+    Route::post('estado/{recurso}/{id}', [EstadoController::class, 'toggle'])->whereNumber('id')->name('estado.toggle');
 
     /* ======= Agenda, estados, productos usados e historial clínico (admin, recepcionista, profesional) ======= */
     Route::middleware('role:admin,recepcionista,profesional')->group(function () {
@@ -58,15 +64,21 @@ Route::middleware('auth')->group(function () {
 
         Route::post('clientes/{cliente}/historial', [ClienteHistorialController::class, 'store'])->name('clientes.historial.store');
         Route::put('clientes/{cliente}/historial/{historial}', [ClienteHistorialController::class, 'update'])->name('clientes.historial.update');
+
+        Route::post('planes/{plan}/sesiones', [PlanSesionController::class, 'registrarSesion'])->name('planes.sesiones.store');
+        Route::delete('planes/{plan}/sesiones/{registro}', [PlanSesionController::class, 'quitarSesion'])->name('planes.sesiones.destroy');
     });
 
     /* ======= Atención al cliente y caja (admin, recepcionista, cajero) ======= */
     Route::middleware('role:admin,recepcionista,cajero')->group(function () {
         Route::resource('clientes', ClienteController::class)->only(['edit', 'update']);
-
     });
 
+    /* ======= Planes de sesiones (crear y cobrar) y Punto de Venta (todos los roles) ======= */
     Route::middleware('role:admin,recepcionista,cajero,profesional')->group(function () {
+        Route::get('planes/create', [PlanSesionController::class, 'create'])->name('planes.create');
+        Route::post('planes', [PlanSesionController::class, 'store'])->name('planes.store');
+        Route::post('planes/{plan}/abonos', [PlanSesionController::class, 'registrarAbono'])->name('planes.abonos.store');
         Route::get('ventas/tpv', [VentaController::class, 'tpv'])->name('ventas.tpv');
         Route::resource('ventas', VentaController::class)->only(['index', 'store', 'show']);
     });
@@ -78,6 +90,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('clientes/{cliente}', [ClienteController::class, 'destroy'])->name('clientes.destroy');
         Route::delete('citas/{cita}', [CitaController::class, 'destroy'])->name('citas.destroy');
         Route::post('ventas/{venta}/anular', [VentaController::class, 'anular'])->name('ventas.anular');
+        Route::post('planes/{plan}/estado', [PlanSesionController::class, 'cambiarEstado'])->name('planes.estado');
 
         // Catálogos (escritura)
         Route::resource('categorias-tratamientos', CategoriaTratamientoController::class)->except(['show', 'create', 'edit']);
@@ -121,4 +134,5 @@ Route::middleware('auth')->group(function () {
     Route::get('citas/{cita}', [CitaController::class, 'show'])->name('citas.show');
     Route::get('tratamientos/{tratamiento}', [TratamientoController::class, 'show'])->name('tratamientos.show');
     Route::get('productos/{producto}', [ProductoController::class, 'show'])->name('productos.show');
+    Route::get('planes/{plan}', [PlanSesionController::class, 'show'])->name('planes.show');
 });

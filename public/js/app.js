@@ -18,6 +18,52 @@
         });
     }
 
+    // Preservar posición de scroll de .spa-sidebar al navegar entre vistas
+    if (sidebar) {
+        const SIDEBAR_SCROLL_KEY = 'spa_sidebar_scroll';
+        const saveSidebarScroll = () => {
+            try {
+                sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(Math.round(sidebar.scrollTop)));
+            } catch (e) {}
+        };
+        const restoreSidebarScroll = () => {
+            try {
+                const raw = sessionStorage.getItem(SIDEBAR_SCROLL_KEY);
+                if (raw !== null) {
+                    const y = parseInt(raw, 10);
+                    if (!Number.isNaN(y) && y >= 0) {
+                        sidebar.scrollTop = y;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            const active = sidebar.querySelector('.nav-link.active');
+            if (active && typeof active.scrollIntoView === 'function') {
+                active.scrollIntoView({ block: 'nearest' });
+            }
+        };
+
+        restoreSidebarScroll();
+        requestAnimationFrame(restoreSidebarScroll);
+
+        let sbTimer = null;
+        sidebar.addEventListener('scroll', () => {
+            clearTimeout(sbTimer);
+            sbTimer = setTimeout(saveSidebarScroll, 60);
+        }, { passive: true });
+        sidebar.querySelectorAll('a').forEach((a) => {
+            a.addEventListener('click', saveSidebarScroll);
+        });
+        window.addEventListener('pagehide', saveSidebarScroll);
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                if (sidebar.classList.contains('open')) {
+                    requestAnimationFrame(restoreSidebarScroll);
+                }
+            });
+        }
+    }
+
     // Mantener .spa-topbar fijo en el viewport visual (especialmente con teclado virtual abierto)
     const topbarEl = document.querySelector('.spa-topbar');
     if (window.visualViewport) {
@@ -43,24 +89,32 @@
         syncVisualViewport();
     }
 
-    // Tabs simples
+    // Tabs simples (con soporte para hash en URL, ej. /configuracion#tab-moneda)
     document.querySelectorAll('.spa-tabs').forEach((tabsEl) => {
         const tabs = tabsEl.querySelectorAll('.tab');
         const target = tabsEl.dataset.target;
         const panes = target ? document.querySelectorAll(`${target} .tab-pane`) : [];
+        const activar = (tab) => {
+            tabs.forEach((t) => t.classList.remove('active'));
+            panes.forEach((p) => p.classList.remove('active'));
+            tab.classList.add('active');
+            const paneId = tab.dataset.pane;
+            if (paneId) {
+                const pane = document.getElementById(paneId);
+                if (pane) pane.classList.add('active');
+            }
+        };
         tabs.forEach((tab) => {
             tab.addEventListener('click', (e) => {
                 e.preventDefault();
-                tabs.forEach((t) => t.classList.remove('active'));
-                panes.forEach((p) => p.classList.remove('active'));
-                tab.classList.add('active');
-                const paneId = tab.dataset.pane;
-                if (paneId) {
-                    const pane = document.getElementById(paneId);
-                    if (pane) pane.classList.add('active');
-                }
+                activar(tab);
             });
         });
+        const hashPane = window.location.hash ? window.location.hash.slice(1) : '';
+        if (hashPane) {
+            const matchTab = Array.from(tabs).find((t) => t.dataset.pane === hashPane);
+            if (matchTab) activar(matchTab);
+        }
     });
 
     // Auto-cerrar alertas
@@ -250,7 +304,219 @@
             if (!visibleInput || !hiddenInput) return;
 
             const isRequired = visibleInput.hasAttribute('required');
+            const isBirthdateFlow = wrapper.getAttribute('data-birthdate-flow') === '1';
             const initialDate = parseIsoDateLocal(hiddenInput.value);
+
+            if (isBirthdateFlow) {
+                const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+                const hoy = new Date();
+                hoy.setHours(0, 0, 0, 0);
+
+                let pickedDay = initialDate ? initialDate.getDate() : null;
+                let pickedMonth = initialDate ? initialDate.getMonth() : null;
+                let pickedYear = initialDate ? initialDate.getFullYear() : null;
+                let finalizing = false;
+                let stepsBar = null;
+                let captionEl = null;
+
+                const syncStepUI = (dpInst) => {
+                    if (!dpInst?.$datepicker) return;
+                    const view = dpInst.currentView || 'days';
+                    dpInst.$datepicker.classList.toggle('spa-bdp-view-days', view === 'days');
+                    dpInst.$datepicker.classList.toggle('spa-bdp-view-months', view === 'months');
+                    dpInst.$datepicker.classList.toggle('spa-bdp-view-years', view === 'years');
+
+                    if (stepsBar) {
+                        const vals = {
+                            days: pickedDay ? String(pickedDay).padStart(2, '0') : '',
+                            months: pickedMonth !== null ? MESES_CORTOS[pickedMonth] : '',
+                            years: pickedYear ? String(pickedYear) : '',
+                        };
+                        stepsBar.querySelectorAll('.spa-bdp-step').forEach((btn) => {
+                            const v = btn.dataset.view;
+                            btn.classList.toggle('is-active', v === view);
+                            btn.classList.toggle('is-done', Boolean(vals[v]) && v !== view);
+                            const valEl = btn.querySelector('.val');
+                            if (valEl) valEl.textContent = vals[v];
+                        });
+                    }
+                    if (captionEl) {
+                        captionEl.textContent = view === 'days'
+                            ? 'Paso 1: elige el día'
+                            : (view === 'months' ? 'Paso 2: elige el mes' : 'Paso 3: elige el año');
+                    }
+                };
+
+                const viewDateParaPaso = (view) => {
+                    if (view === 'days') return new Date(2001, 0, 1); // Lun 1 Ene 2001: 1..31 sin espacios vacíos
+                    if (view === 'months') return new Date(pickedYear || 2001, 0, 1);
+                    return new Date(pickedYear || 1995, pickedMonth ?? 0, 1);
+                };
+
+                const dp = new window.AirDatepicker(visibleInput, {
+                    locale: window.AirDatepickerLocaleEs,
+                    firstDay: 1,
+                    dateFormat: 'dd/MM/yyyy',
+                    classes: 'spa-bdp-picker',
+                    selectedDates: initialDate ? [initialDate] : [],
+                    startDate: new Date(2001, 0, 1),
+                    showOtherMonths: false,
+                    selectOtherMonths: false,
+                    toggleSelected: false,
+                    autoClose: false,
+                    position: 'bottom left',
+                    buttons: isRequired ? [] : ['clear'],
+                    onRenderCell({ date, cellType }) {
+                        if (cellType === 'year') {
+                            if (date.getFullYear() > hoy.getFullYear()) return { disabled: true };
+                            if (pickedYear !== null && date.getFullYear() === pickedYear) return { classes: '-spa-picked-' };
+                        }
+                        if (cellType === 'month' && pickedMonth !== null && date.getMonth() === pickedMonth) {
+                            return { classes: '-spa-picked-' };
+                        }
+                        if (cellType === 'day' && pickedDay !== null && date.getMonth() === 0 && date.getDate() === pickedDay) {
+                            return { classes: '-spa-picked-' };
+                        }
+                        return {};
+                    },
+                    onShow(isFinished) {
+                        if (isFinished) return;
+                        const cur = parseIsoDateLocal(hiddenInput.value);
+                        pickedDay = cur ? cur.getDate() : null;
+                        pickedMonth = cur ? cur.getMonth() : null;
+                        pickedYear = cur ? cur.getFullYear() : null;
+                        dp.setViewDate(viewDateParaPaso('days'));
+                        dp.setCurrentView('days');
+                        syncStepUI(dp);
+                    },
+                    onChangeView() {
+                        syncStepUI(dp);
+                    },
+                    onSelect({ date }) {
+                        if (finalizing) {
+                            hiddenInput.value = date ? formatIsoDateLocal(date) : '';
+                            hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        } else if (!date) {
+                            pickedDay = null;
+                            pickedMonth = null;
+                            pickedYear = null;
+                            hiddenInput.value = '';
+                            hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            dp.setViewDate(viewDateParaPaso('days'));
+                            dp.setCurrentView('days');
+                            syncStepUI(dp);
+                        }
+                    },
+                });
+                wrapper._spaDp = dp;
+
+                if (dp.$datepicker) {
+                    const header = document.createElement('div');
+                    header.innerHTML = `
+                        <div class="spa-bdp-steps" role="tablist" aria-label="Pasos de fecha de nacimiento">
+                            <button type="button" class="spa-bdp-step is-active" data-view="days">1 Día <span class="val"></span></button>
+                            <button type="button" class="spa-bdp-step" data-view="months">2 Mes <span class="val"></span></button>
+                            <button type="button" class="spa-bdp-step" data-view="years">3 Año <span class="val"></span></button>
+                        </div>
+                        <div class="spa-bdp-caption">Paso 1: elige el día</div>
+                    `;
+                    stepsBar = header.querySelector('.spa-bdp-steps');
+                    captionEl = header.querySelector('.spa-bdp-caption');
+                    dp.$datepicker.insertBefore(header, dp.$datepicker.firstChild);
+
+                    // Interceptar en fase capture para controlar Día -> Mes -> Año sin cerrar el calendario
+                    dp.$datepicker.addEventListener('click', (e) => {
+                        const stepBtn = e.target.closest('.spa-bdp-step');
+                        if (stepBtn) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const targetView = stepBtn.dataset.view;
+                            if (targetView) {
+                                dp.setViewDate(viewDateParaPaso(targetView));
+                                dp.setCurrentView(targetView);
+                                syncStepUI(dp);
+                            }
+                            return;
+                        }
+
+                        const cell = e.target.closest('.air-datepicker-cell');
+                        if (!cell || cell.classList.contains('-disabled-')) return;
+
+                        if (dp.currentView === 'days' && cell.classList.contains('-day-') && !cell.classList.contains('-other-month-')) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            pickedDay = parseInt(cell.dataset.date, 10);
+                            dp.setViewDate(viewDateParaPaso('months'));
+                            dp.setCurrentView('months');
+                            syncStepUI(dp);
+                            return;
+                        }
+
+                        if (dp.currentView === 'months' && cell.classList.contains('-month-')) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            pickedMonth = parseInt(cell.dataset.month, 10);
+                            dp.setViewDate(viewDateParaPaso('years'));
+                            dp.setCurrentView('years');
+                            syncStepUI(dp);
+                            return;
+                        }
+
+                        if (dp.currentView === 'years' && cell.classList.contains('-year-')) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            const y = parseInt(cell.dataset.year, 10);
+                            pickedYear = y;
+                            if (pickedDay === null) {
+                                dp.setViewDate(viewDateParaPaso('days'));
+                                dp.setCurrentView('days');
+                                syncStepUI(dp);
+                                return;
+                            }
+                            if (pickedMonth === null) {
+                                dp.setViewDate(viewDateParaPaso('months'));
+                                dp.setCurrentView('months');
+                                syncStepUI(dp);
+                                return;
+                            }
+                            const maxD = new Date(y, pickedMonth + 1, 0).getDate();
+                            const finalD = Math.min(pickedDay, maxD);
+                            const candidate = new Date(y, pickedMonth, finalD);
+                            if (candidate > hoy) {
+                                if (typeof toast === 'function') {
+                                    toast('La fecha de nacimiento no puede ser futura.', 'warn', 2600);
+                                }
+                                return;
+                            }
+                            if (finalD !== pickedDay && typeof toast === 'function') {
+                                toast(`Día ajustado a ${finalD} para ${MESES_CORTOS[pickedMonth]} ${y}`, 'info', 2200);
+                            }
+                            pickedDay = finalD;
+                            finalizing = true;
+                            dp.selectDate(candidate);
+                            finalizing = false;
+                            hiddenInput.value = formatIsoDateLocal(candidate);
+                            hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+                            if (dp.visible) dp.hide();
+                        }
+                    }, true);
+
+                    syncStepUI(dp);
+                }
+
+                if (addon) {
+                    addon.addEventListener('click', () => {
+                        if (dp.visible) {
+                            dp.hide();
+                        } else {
+                            visibleInput.focus();
+                            dp.show();
+                        }
+                    });
+                }
+                return;
+            }
+
             const minDateAttr = wrapper.getAttribute('data-min-date');
             const diasAttr = (wrapper.getAttribute('data-dias-laborales') || '').trim();
             const diasLaborales = diasAttr
@@ -839,7 +1105,8 @@
         });
     });
 
-    // Delegación declarativa para paneles de filtro desplegables
+    // Delegación declarativa para paneles de filtro desplegables (cierra con botón, Escape o clic fuera)
+    const spaFilterControls = [];
     document.querySelectorAll('[data-spa-filter-toggle]').forEach((btn) => {
         const panel = document.querySelector(btn.dataset.spaFilterToggle);
         if (!panel) return;
@@ -849,7 +1116,23 @@
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         };
         btn.addEventListener('click', () => setOpen(panel.hidden));
+        spaFilterControls.push({ btn, panel, setOpen });
     });
+    if (spaFilterControls.length > 0) {
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            spaFilterControls.forEach(({ panel, setOpen }) => {
+                if (!panel.hidden) setOpen(false);
+            });
+        });
+        document.addEventListener('click', (e) => {
+            spaFilterControls.forEach(({ btn, panel, setOpen }) => {
+                if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) {
+                    setOpen(false);
+                }
+            });
+        });
+    }
 
     // Delegación declarativa para buscadores rápidos sin tildes
     document.querySelectorAll('[data-spa-quick-search]').forEach((input) => {
@@ -879,4 +1162,53 @@
             resaltar(firstInvalid, 'Revisa este campo');
         }, 220);
     }
+
+    // Toggle rápido de estado Activo / Inactivo con un clic
+    document.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-spa-toggle-estado]');
+        if (!btn || btn.disabled) return;
+        const url = btn.dataset.spaToggleEstado;
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        if (!url) return;
+
+        btn.disabled = true;
+        btn.classList.add('is-loading');
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                toast(data.message || 'No se pudo actualizar el estado.', 'error', 3000);
+                return;
+            }
+            const activo = Boolean(data.activo);
+            const fem = btn.dataset.femenino === '1';
+            btn.classList.toggle('success', activo);
+            btn.classList.toggle('danger', !activo);
+            btn.dataset.activo = activo ? '1' : '0';
+            btn.setAttribute('aria-pressed', activo ? 'true' : 'false');
+            btn.setAttribute('title', activo ? 'Clic para desactivar' : 'Clic para activar');
+            const ico = btn.querySelector('i');
+            if (ico) {
+                ico.classList.toggle('bi-toggle-on', activo);
+                ico.classList.toggle('bi-toggle-off', !activo);
+            }
+            const lbl = btn.querySelector('span');
+            if (lbl) {
+                lbl.textContent = data.label || (fem ? (activo ? 'Activa' : 'Inactiva') : (activo ? 'Activo' : 'Inactivo'));
+            }
+            toast(data.message || (activo ? 'Activado.' : 'Desactivado.'), activo ? 'ok' : 'warn', 2400);
+        } catch (err) {
+            toast('Error de conexión al cambiar el estado.', 'error', 3000);
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('is-loading');
+        }
+    });
 })();

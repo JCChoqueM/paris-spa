@@ -87,6 +87,8 @@ class ClienteController extends Controller
                 'historiales.user',
                 'historiales.cita',
                 'historiales.citaProxima',
+                'planesSesiones.registros',
+                'planesSesiones.pagos.venta:id,estado',
             ]);
         } else {
             $cliente->load([
@@ -97,6 +99,8 @@ class ClienteController extends Controller
                 'historiales.user',
                 'historiales.cita',
                 'historiales.citaProxima',
+                'planesSesiones.registros',
+                'planesSesiones.pagos.venta:id,estado',
             ]);
         }
         return view('clientes.show', compact('cliente'));
@@ -127,7 +131,7 @@ class ClienteController extends Controller
     {
         return $request->validate([
             'nombre'           => 'required|string|max:100',
-            'apellido'         => 'nullable|string|max:100',
+            'apellido'         => 'required|string|max:100',
             'email'            => 'nullable|email|max:191',
             'telefono'         => 'nullable|string|max:30',
             'fecha_nacimiento' => 'nullable|date',
@@ -140,6 +144,8 @@ class ClienteController extends Controller
             'como_nos_conocio' => 'nullable|string|max:100',
             'acepta_marketing' => 'nullable|boolean',
             'activo'           => 'nullable|boolean',
+        ], [
+            'apellido.required' => 'El apellido es obligatorio.',
         ]) + [
             'acepta_marketing' => $request->boolean('acepta_marketing'),
             'activo'           => $request->boolean('activo', true),

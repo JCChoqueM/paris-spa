@@ -18,14 +18,27 @@
                 <input type="text" name="nombre" class="form-control" required maxlength="191"
                        value="{{ old('nombre', $tratamiento->nombre) }}">
             </div>
-            <div class="col-md-4">
+            <div class="col-12">
                 <label class="form-label">Categoría</label>
-                <select name="categoria_id" class="form-select">
-                    <option value="">— Sin categoría —</option>
-                    @foreach($categorias as $c)
-                        <option value="{{ $c->id }}" {{ (string) old('categoria_id', $tratamiento->categoria_id) === (string) $c->id ? 'selected' : '' }}>{{ $c->nombre }}</option>
-                    @endforeach
-                </select>
+                @if($categorias->count() <= 12)
+                    <div class="spa-pill-group">
+                        @foreach($categorias as $c)
+                            @php $cc = $c->color ?: '#7a3d5e'; @endphp
+                            <label class="spa-radio-pill" style="--pill-color: {{ $cc }}">
+                                <input type="radio" name="categoria_id" value="{{ $c->id }}" {{ (string) old('categoria_id', $tratamiento->categoria_id) === (string) $c->id ? 'checked' : '' }}>
+                                <span><span class="spa-branch-dot" style="--branch-color: {{ $cc }}"></span>{{ $c->nombre }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <script>document.addEventListener('DOMContentLoaded', () => window.SpaUI?.initRadioPillToggle('input[name="categoria_id"]'));</script>
+                @else
+                    <select name="categoria_id" class="form-select">
+                        <option value="">— Sin categoría —</option>
+                        @foreach($categorias as $c)
+                            <option value="{{ $c->id }}" {{ (string) old('categoria_id', $tratamiento->categoria_id) === (string) $c->id ? 'selected' : '' }}>{{ $c->nombre }}</option>
+                        @endforeach
+                    </select>
+                @endif
             </div>
 
             <div class="col-md-3">

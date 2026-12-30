@@ -42,8 +42,7 @@
                             @csrf @method('DELETE')
                             <button class="btn btn-sm" style="background:var(--spa-danger);color:#fff"><i class="bi bi-trash"></i></button>
                         </form>
-                        @if($c->activo)<span class="spa-badge success ms-auto">Activa</span>
-                        @else<span class="spa-badge danger ms-auto">Inactiva</span>@endif
+                        @include('layouts.partials.estado_toggle', ['recurso' => 'categorias-tratamientos', 'id' => $c->id, 'activo' => $c->activo, 'puede' => true, 'femenino' => true, 'extraClass' => 'ms-auto'])
                     </div>
                 </div>
             </div>
@@ -102,7 +101,8 @@ function abrirEditar(c) {
     document.getElementById('ttl').innerHTML = '<i class="bi bi-pencil"></i> Editar categoría';
     document.getElementById('cN').value = c.nombre; document.getElementById('cD').value = c.descripcion || '';
     document.getElementById('cC').value = c.color || '#d4a5c0'; document.getElementById('cI').value = c.icono || 'flower2';
-    document.getElementById('cA').checked = !!c.activo;
+    const btnEstado = document.querySelector(`[data-estado-key="categorias-tratamientos:${c.id}"]`);
+    document.getElementById('cA').checked = btnEstado ? btnEstado.dataset.activo === '1' : !!c.activo;
 }
 </script>
 @endpush

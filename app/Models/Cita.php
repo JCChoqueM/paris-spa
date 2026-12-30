@@ -68,6 +68,11 @@ class Cita extends Model
             ->orderByDesc('ventas.id');
     }
 
+    public function planSesionesRegistros()
+    {
+        return $this->hasMany(PlanSesionRegistro::class, 'cita_id');
+    }
+
     public function getEstadoBadgeAttribute(): string
     {
         return match ($this->estado) {
@@ -85,7 +90,7 @@ class Cita extends Model
         return match ($this->estado) {
             'pendiente'  => 'Pendiente',
             'confirmada' => 'Confirmada',
-            'realizada'  => 'Realizada',
+            'realizada'  => 'Asistido',
             'cancelada'  => 'Cancelada',
             'no_show'    => 'No asistió',
             default      => ucfirst((string) $this->estado),

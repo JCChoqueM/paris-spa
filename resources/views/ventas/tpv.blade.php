@@ -1100,6 +1100,9 @@
                                 <div><strong>Alergias / contraindicaciones:</strong> <span data-cp-allergy-text></span></div>
                             </div>
                         </div>
+                        <div class="d-none mt-2 p-2 rounded border" id="tpv-planes-activos"
+                             style="background:#FFF8E7;border-color:#F0C36D !important;font-size:.76rem;color:#6E4B00">
+                        </div>
                         @if(!empty($citaCobro))
                             <small class="text-spa-muted d-block mt-1" style="font-size:.7rem"><i class="bi bi-lock"></i> Cliente fijado según la cita #{{ $citaCobro->id }}.</small>
                         @endif
@@ -1912,6 +1915,53 @@
 
     const TPV_CLIENTES = @json($tpvClientesJson);
     const TPV_CLIENTE_LOCKED = @json(!empty($citaCobro));
+    const TPV_PLANES_ACTIVOS = @json($planesActivosPorCliente ?? []);
+
+    function renderPlanesActivosTPV() {
+        const box = document.getElementById('tpv-planes-activos');
+        const cliInput = document.getElementById('cliente_id');
+        if (!box || !cliInput) return;
+        const cid = String(cliInput.value || '').trim();
+        const planes = cid && Array.isArray(TPV_PLANES_ACTIVOS[cid]) ? TPV_PLANES_ACTIVOS[cid] : [];
+        if (!planes.length) {
+            box.classList.add('d-none');
+            box.innerHTML = '';
+            return;
+        }
+        const sim = (typeof CFG_IMP !== 'undefined' && CFG_IMP.simbolo) ? CFG_IMP.simbolo : 'Bs';
+        const titulo = planes.length === 1
+            ? 'Este cliente tiene 1 plan de sesiones activo'
+            : `Este cliente tiene ${planes.length} planes de sesiones activos`;
+        const hint = TPV_CLIENTE_LOCKED
+            ? 'Si esta cita pertenece al plan, descuenta la sesión desde la cita o el plan y no la cobres aquí para evitar duplicar ingresos.'
+            : 'Si viene por una sesión o abono de su paquete, gestiónalo en el plan y no lo cobres aquí (solo cobra productos o servicios aparte).';
+        const itemsHtml = planes.map((p) => {
+            const saldoTxt = Number(p.saldo) > 0.009
+                ? `<span class="text-danger fw-semibold">Saldo: ${sim} ${Number(p.saldo).toFixed(2)}</span>`
+                : `<span class="text-success fw-semibold">Pagado</span>`;
+            const urlEsc = String(p.url || '#').replace(/"/g, '&quot;');
+            const titEsc = String(p.titulo || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return `<div class="d-flex justify-content-between align-items-center gap-2 mt-1 pt-1" style="border-top:1px dashed rgba(110,75,0,.22)">
+                <div style="min-width:0">
+                    <div class="fw-semibold text-truncate" style="color:#4A3200">${titEsc}</div>
+                    <div class="tabular-nums" style="font-size:.7rem">${p.realizadas}/${p.total} sesiones (${p.restantes} rest.) · ${saldoTxt}</div>
+                </div>
+                <a href="${urlEsc}" target="_blank" rel="noopener" class="btn btn-sm py-0 px-2 flex-shrink-0"
+                   style="font-size:.68rem;font-weight:700;background:#fff;border:1px solid #D9A441;color:#6E4B00">
+                    Abrir <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+            </div>`;
+        }).join('');
+        box.innerHTML = `<div class="d-flex align-items-start gap-2">
+            <i class="bi bi-layers-fill flex-shrink-0" style="color:#B7791F;margin-top:2px"></i>
+            <div class="w-100" style="min-width:0">
+                <div class="fw-bold">${titulo}</div>
+                <div style="font-size:.71rem;line-height:1.25">${hint}</div>
+                ${itemsHtml}
+            </div>
+        </div>`;
+        box.classList.remove('d-none');
+    }
 
     function syncTpvSteps() {
         const stepCli = document.getElementById('tpv-step-cliente');
@@ -1930,9 +1980,11 @@
             onSelect: () => {
                 ocultarError();
                 syncTpvSteps();
+                renderPlanesActivosTPV();
             },
         });
     }
+    renderPlanesActivosTPV();
 
     actualizarTarjetasStock();
     togglePagoMixto();

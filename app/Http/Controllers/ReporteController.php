@@ -155,6 +155,44 @@ class ReporteController extends Controller
             ]);
         }
 
-        return view('reportes.indicadores', compact('kpis', 'stockBajo', 'ventasMes'));
+        // Rango de año de nacimiento de clientes (agrupado en tramos de 5 años)
+        $clientesFnac = Cliente::whereNotNull('fecha_nacimiento')->get(['fecha_nacimiento']);
+        $totalClientes = $kpis['clientes_total'];
+        $conFecha = $clientesFnac->count();
+        $sinFecha = max(0, $totalClientes - $conFecha);
+        $aniosNac = $clientesFnac->map(fn ($c) => (int) $c->fecha_nacimiento->year)->sort()->values();
+        $paletaRangos = ['#7a3d5e', '#a35880', '#c07fa2', '#8b6f8e', '#d4a857', '#6c8ebd', '#5a9e7a'];
+
+        $grupos = $aniosNac->groupBy(function ($anio) {
+            return intdiv($anio, 5) * 5;
+        })->sortKeys();
+
+        $rangosNacimiento = collect();
+        $colorIdx = 0;
+        foreach ($grupos as $inicio => $lista) {
+            $cant = $lista->count();
+            $fin = $inicio + 4;
+            $rangosNacimiento->push([
+                'label'      => "{$inicio} – {$fin}",
+                'inicio'     => (int) $inicio,
+                'fin'        => (int) $fin,
+                'cantidad'   => $cant,
+                'porcentaje' => $conFecha > 0 ? round(($cant / $conFecha) * 100, 1) : 0.0,
+                'color'      => $paletaRangos[$colorIdx % count($paletaRangos)],
+            ]);
+            $colorIdx++;
+        }
+
+        $rangoMayor = $rangosNacimiento->sortByDesc('cantidad')->first();
+        $resumenNacimiento = [
+            'min_anio'     => $aniosNac->first(),
+            'max_anio'     => $aniosNac->last(),
+            'con_fecha'    => $conFecha,
+            'sin_fecha'    => $sinFecha,
+            'edad_prom'    => $conFecha > 0 ? round($clientesFnac->avg(fn ($c) => $c->fecha_nacimiento->age), 1) : null,
+            'rango_mayor'  => $rangoMayor,
+        ];
+
+        return view('reportes.indicadores', compact('kpis', 'stockBajo', 'ventasMes', 'rangosNacimiento', 'resumenNacimiento'));
     }
 }

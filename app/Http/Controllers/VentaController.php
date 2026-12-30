@@ -85,19 +85,37 @@ class VentaController extends Controller
             $sucursalDefaultId = $sucursales->first()?->id;
         }
 
+        $planesActivosPorCliente = \App\Models\PlanSesion::where('estado', 'activo')
+            ->with(['registros', 'pagos.venta:id,estado'])
+            ->orderByDesc('id')
+            ->get()
+            ->filter(fn ($p) => $p->sesiones_restantes > 0 || $p->saldo_pendiente > 0.009)
+            ->groupBy('cliente_id')
+            ->map(fn ($grupo) => $grupo->map(fn ($p) => [
+                'id'         => (int) $p->id,
+                'titulo'     => $p->titulo,
+                'realizadas' => $p->sesiones_realizadas,
+                'total'      => (int) $p->sesiones_total,
+                'restantes'  => $p->sesiones_restantes,
+                'saldo'      => $p->saldo_pendiente,
+                'url'        => route('planes.show', $p),
+            ])->values())
+            ->all();
+
         return view('ventas.tpv', [
-            'tratamientos'      => $citaCobro ? Tratamiento::activos()->orderBy('nombre')->get() : collect(),
-            'citasHoy'          => $citaCobro ? collect() : Cita::with('cliente')->whereDate('fecha', today())->whereNotIn('estado', ['cancelada', 'no_show'])->whereDoesntHave('ventaActiva')->orderBy('hora_inicio')->get(),
-            'productos'         => Producto::activos()->paraVenta()->with('stocks')->orderBy('nombre')->get(),
-            'sucursales'        => $sucursales,
-            'sucursalDefaultId' => $sucursalDefaultId ? (int) $sucursalDefaultId : null,
-            'clientes'          => Cliente::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'apellido', 'telefono', 'email', 'alergias']),
-            'profesionales'     => User::where('rol', 'profesional')->where('activo', true)->orderBy('name')->get(['id', 'name']),
-            'citaCobro'         => $citaCobro,
-            'itemsIniciales'    => $itemsIniciales,
-            'metodosActivos'    => $metodosActivos,
-            'permiteMixto'      => $permiteMixto,
-            'configImpuesto'    => [
+            'tratamientos'            => $citaCobro ? Tratamiento::activos()->orderBy('nombre')->get() : collect(),
+            'citasHoy'                => $citaCobro ? collect() : Cita::with('cliente')->whereDate('fecha', today())->whereNotIn('estado', ['cancelada', 'no_show'])->whereDoesntHave('ventaActiva')->orderBy('hora_inicio')->get(),
+            'productos'               => Producto::activos()->paraVenta()->with('stocks')->orderBy('nombre')->get(),
+            'sucursales'              => $sucursales,
+            'sucursalDefaultId'       => $sucursalDefaultId ? (int) $sucursalDefaultId : null,
+            'clientes'                => Cliente::where('activo', true)->orderBy('nombre')->get(['id', 'nombre', 'apellido', 'telefono', 'email', 'alergias']),
+            'planesActivosPorCliente' => $planesActivosPorCliente,
+            'profesionales'           => User::where('rol', 'profesional')->where('activo', true)->orderBy('name')->get(['id', 'name']),
+            'citaCobro'               => $citaCobro,
+            'itemsIniciales'          => $itemsIniciales,
+            'metodosActivos'          => $metodosActivos,
+            'permiteMixto'            => $permiteMixto,
+            'configImpuesto'          => [
                 'incluido'   => $config ? (bool) $config->impuesto_incluido : true,
                 'porcentaje' => $config ? (float) $config->impuesto_porcentaje : 13.0,
                 'nombre'     => $config?->nombre_impuesto ?? 'IVA',
@@ -456,9 +474,17 @@ class VentaController extends Controller
                 ]);
             }
 
+            // Si esta venta era un abono de plan de sesiones, recalcular estado/saldo del plan
+            $planAfectado = \App\Models\PlanSesionPago::where('venta_id', $venta->id)->with('plan')->first()?->plan;
+            if ($planAfectado) {
+                $planAfectado->unsetRelation('pagos');
+                $planAfectado->sincronizarEstado();
+            }
+
             return [
                 'unidades'     => $unidadesRepuestas,
                 'citaLiberada' => $citaLiberada,
+                'planTitulo'   => $planAfectado?->titulo,
             ];
         });
 
@@ -472,6 +498,9 @@ class VentaController extends Controller
         }
         if (! empty($resultado['citaLiberada'])) {
             $detalles[] = 'la cita quedó disponible para cobro nuevamente';
+        }
+        if (! empty($resultado['planTitulo'])) {
+            $detalles[] = 'se actualizó el saldo del plan «' . $resultado['planTitulo'] . '»';
         }
 
         $msg = 'Venta anulada.' . (empty($detalles) ? '' : ' ' . implode('; ', $detalles) . '.');

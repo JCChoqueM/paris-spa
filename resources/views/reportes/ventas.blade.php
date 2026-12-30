@@ -115,7 +115,7 @@
 
     <div class="col-12">
         <div class="spa-card">
-            <h4 style="color:var(--spa-secondary)"><i class="bi bi-trophy"></i> Top profesionales (por citas realizadas)</h4>
+            <h4 style="color:var(--spa-secondary)"><i class="bi bi-trophy"></i> Top profesionales (por citas con asistencia)</h4>
             @if($topProfesionales->isEmpty())<p class="text-spa-muted">Sin datos.</p>@else
                 <div class="table-responsive table-cards-wrap">
                     <table class="spa-table table-cards-mobile">

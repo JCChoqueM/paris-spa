@@ -20,8 +20,8 @@
     </div>
 
     <div class="nav-section">Principal</div>
-    <a href="{{ route('dashboard') }}" class="nav-link {{ $rutaActual === 'dashboard' ? 'active' : '' }}">
-        <i class="bi bi-speedometer2"></i> Dashboard
+    <a href="{{ route('resumen.index') }}" class="nav-link {{ str_starts_with($rutaActual, 'resumen') ? 'active' : '' }}">
+        <i class="bi bi-journal-text"></i> Resumen
     </a>
 
     <div class="nav-section">Operativa</div>
@@ -42,6 +42,9 @@
     </a>
     <a href="{{ route('tratamientos.index') }}" class="nav-link {{ str_starts_with($rutaActual, 'tratamientos') || str_starts_with($rutaActual, 'categorias-tratamientos') ? 'active' : '' }}">
         <i class="bi bi-heart-pulse"></i> Tratamientos
+    </a>
+    <a href="{{ route('planes.index') }}" class="nav-link {{ str_starts_with($rutaActual, 'planes') ? 'active' : '' }}">
+        <i class="bi bi-layers"></i> Planes de sesiones
     </a>
 
     <div class="nav-section">Inventario</div>
@@ -80,4 +83,9 @@
             <i class="bi bi-shield-check"></i> Copia de seguridad
         </a>
     @endif
+
+    <div class="nav-section">Panel</div>
+    <a href="{{ route('dashboard') }}" class="nav-link {{ $rutaActual === 'dashboard' ? 'active' : '' }}">
+        <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
 </aside>

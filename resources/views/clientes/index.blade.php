@@ -62,7 +62,7 @@
                         @if(auth()->user()?->rol !== 'profesional')
                         <td data-label="Ventas"><span class="spa-badge success">{{ $c->ventas_count }}</span></td>
                         @endif
-                        <td data-label="Estado">@if($c->activo)<span class="spa-badge success">Activo</span>@else<span class="spa-badge danger">Inactivo</span>@endif</td>
+                        <td data-label="Estado">@include('layouts.partials.estado_toggle', ['recurso' => 'clientes', 'id' => $c->id, 'activo' => $c->activo, 'puede' => auth()->user()?->tieneRol(['admin', 'recepcionista', 'cajero']) ?? false])</td>
                         <td class="text-end tc-actions" style="white-space:nowrap">
                             <a href="{{ route('clientes.show', $c) }}" class="btn btn-sm" style="background:var(--spa-info);color:#fff" title="Ficha"><i class="bi bi-eye"></i></a>
                             @if(auth()->user()?->tieneRol(['admin', 'recepcionista', 'cajero']))

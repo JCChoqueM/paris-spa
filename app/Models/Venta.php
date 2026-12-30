@@ -50,6 +50,11 @@ class Venta extends Model
         return $this->hasMany(VentaPago::class);
     }
 
+    public function planPago()
+    {
+        return $this->hasOne(PlanSesionPago::class, 'venta_id');
+    }
+
     public static function metodoLabel(?string $metodo): string
     {
         if ($metodo === 'mixto') {

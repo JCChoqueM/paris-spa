@@ -14,24 +14,39 @@
     </div>
 
     {{-- Filtros --}}
-    <form method="GET" class="spa-filter-toolbar mb-3">
-        <div class="spa-search-box">
-            <i class="bi bi-search spa-search-ico"></i>
-            <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar por nombre o correo..."
-                   data-spa-quick-search="#tabla-empleados tbody tr" data-spa-clear="#clear-emp-q" data-spa-empty="#emp-q-empty">
-            <button type="button" id="clear-emp-q" class="spa-search-clear {{ $q ? '' : 'd-none' }}" aria-label="Limpiar búsqueda"
-                    onclick="const inp=this.previousElementSibling; inp.value=''; inp.dispatchEvent(new Event('input')); @if($q) window.location='{{ route('empleados.index', array_filter(['rol' => $rol])) }}'; @endif"><i class="bi bi-x-lg"></i></button>
+    @php $rolesFiltro = ['admin'=>'Administrador','recepcionista'=>'Recepcionista','profesional'=>'Profesional','cajero'=>'Cajero']; @endphp
+    <form method="GET" class="mb-3">
+        <input type="hidden" name="rol" value="{{ $rol }}">
+        <div class="spa-filter-toolbar">
+            <div class="spa-search-box">
+                <i class="bi bi-search spa-search-ico"></i>
+                <input type="text" name="q" value="{{ $q }}" class="form-control" placeholder="Buscar por nombre o correo..."
+                       data-spa-quick-search="#tabla-empleados tbody tr" data-spa-clear="#clear-emp-q" data-spa-empty="#emp-q-empty">
+                <button type="button" id="clear-emp-q" class="spa-search-clear {{ $q ? '' : 'd-none' }}" aria-label="Limpiar búsqueda"
+                        onclick="const inp=this.previousElementSibling; inp.value=''; inp.dispatchEvent(new Event('input')); @if($q) window.location='{{ route('empleados.index', array_filter(['rol' => $rol])) }}'; @endif"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <button type="button" class="spa-filter-btn {{ $rol ? 'is-active' : '' }}" data-spa-filter-toggle="#emp-filter-panel" aria-expanded="false">
+                <i class="bi bi-funnel"></i> {{ $rolesFiltro[$rol] ?? 'Roles' }}
+                <i class="bi bi-chevron-down spa-filter-chev"></i>
+            </button>
+            @if($rol || $q)
+                <a href="{{ route('empleados.index') }}" class="spa-filter-clear text-decoration-none" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
+            @endif
+            <button class="btn btn-spa-secondary"><i class="bi bi-search"></i></button>
         </div>
-        <select name="rol" class="form-select" style="width:auto;min-width:190px" onchange="this.form.submit()">
-            <option value="">— Todos los roles —</option>
-            @foreach(['admin'=>'Administrador','recepcionista'=>'Recepcionista','profesional'=>'Profesional','cajero'=>'Cajero'] as $v=>$l)
-                <option value="{{ $v }}" {{ $rol === $v ? 'selected' : '' }}>{{ $l }}</option>
-            @endforeach
-        </select>
-        @if($rol || $q)
-            <a href="{{ route('empleados.index') }}" class="spa-filter-clear text-decoration-none" title="Quitar filtros"><i class="bi bi-x-lg"></i></a>
-        @endif
-        <button class="btn btn-spa-secondary"><i class="bi bi-search"></i> Filtrar</button>
+        <div id="emp-filter-panel" class="spa-filter-panel" hidden>
+            <div class="spa-pill-group">
+                <a href="{{ route('empleados.index', array_filter(['q' => $q])) }}" class="spa-radio-pill text-decoration-none" style="--pill-color: var(--spa-secondary)">
+                    <span style="{{ !$rol ? 'border-color:var(--spa-secondary);background:var(--spa-surface-soft);font-weight:700' : '' }}">Todos</span>
+                </a>
+                @foreach($rolesFiltro as $v => $l)
+                    @php $act = $rol === $v; @endphp
+                    <a href="{{ route('empleados.index', array_filter(['q' => $q, 'rol' => $v])) }}" class="spa-radio-pill text-decoration-none" style="--pill-color: var(--spa-primary-dark)">
+                        <span style="{{ $act ? 'border-color:var(--spa-primary-dark);background:color-mix(in srgb,var(--spa-primary-dark) 14%,#fff);font-weight:700' : '' }}">{{ $l }}@if($act) <i class="bi bi-check2"></i>@endif</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
     </form>
 
     @if($empleados->isEmpty())
@@ -61,11 +76,7 @@
                         <td data-label="Email"><small>{{ $e->email }}</small></td>
                         <td data-label="Teléfono">{{ $e->telefono ?? '—' }}</td>
                         <td data-label="Estado">
-                            @if($e->activo)
-                                <span class="spa-badge success">Activo</span>
-                            @else
-                                <span class="spa-badge danger">Inactivo</span>
-                            @endif
+                            @include('layouts.partials.estado_toggle', ['recurso' => 'empleados', 'id' => $e->id, 'activo' => $e->activo, 'puede' => true, 'selfLocked' => $e->id === auth()->id()])
                         </td>
                         <td class="text-end tc-actions">
                             <a href="{{ route('empleados.edit', $e) }}" class="btn btn-spa-secondary btn-sm"><i class="bi bi-pencil"></i></a>

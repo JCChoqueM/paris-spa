@@ -146,15 +146,17 @@
                             <div class="form-text">Ej. BOB, USD, EUR</div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Formato de visualización *</label>
-                            <select name="formato_moneda" class="form-select" required>
-                                <option value="symbol_amount" {{ $configuracion->formato_moneda === 'symbol_amount' ? 'selected' : '' }}>
-                                    Símbolo antes ({{ $configuracion->simbolo_moneda }} 1,234.56)
-                                </option>
-                                <option value="amount_symbol" {{ $configuracion->formato_moneda === 'amount_symbol' ? 'selected' : '' }}>
-                                    Símbolo después (1,234.56 {{ $configuracion->simbolo_moneda }})
-                                </option>
-                            </select>
+                            <label class="form-label d-block">Formato de visualización *</label>
+                            <div class="spa-pill-group">
+                                <label class="spa-radio-pill" style="--pill-color: var(--spa-primary-dark)">
+                                    <input type="radio" name="formato_moneda" value="symbol_amount" {{ old('formato_moneda', $configuracion->formato_moneda) === 'symbol_amount' ? 'checked' : '' }} required>
+                                    <span>Símbolo antes ({{ $configuracion->simbolo_moneda }} 1,234.56)</span>
+                                </label>
+                                <label class="spa-radio-pill" style="--pill-color: var(--spa-primary-dark)">
+                                    <input type="radio" name="formato_moneda" value="amount_symbol" {{ old('formato_moneda', $configuracion->formato_moneda) === 'amount_symbol' ? 'checked' : '' }} required>
+                                    <span>Símbolo después (1,234.56 {{ $configuracion->simbolo_moneda }})</span>
+                                </label>
+                            </div>
                         </div>
 
                         <div class="col-md-4">
@@ -280,15 +282,12 @@
                                 $dias = ['lun'=>'Lun','mar'=>'Mar','mie'=>'Mié','jue'=>'Jue','vie'=>'Vie','sab'=>'Sáb','dom'=>'Dom'];
                                 $activos = old('dias_laborales', $configuracion->dias_laborales ?? []);
                             @endphp
-                            <div class="d-flex flex-wrap gap-2">
+                            <div class="spa-pill-group">
                                 @foreach($dias as $valor => $etq)
-                                    <label class="form-check d-flex align-items-center gap-2 px-3 py-2"
-                                           style="background:{{ in_array($valor,$activos) ? 'rgba(212,165,192,0.18)' : 'var(--spa-bg)' }};
-                                                  border:1px solid var(--spa-border);border-radius:30px;cursor:pointer">
+                                    <label class="spa-radio-pill" style="--pill-color: var(--spa-primary-dark)">
                                         <input type="checkbox" name="dias_laborales[]" value="{{ $valor }}"
-                                               class="form-check-input m-0"
                                                {{ in_array($valor,$activos) ? 'checked' : '' }}>
-                                        <span style="font-size:.88rem">{{ $etq }}</span>
+                                        <span>{{ $etq }}</span>
                                     </label>
                                 @endforeach
                             </div>

@@ -13,7 +13,7 @@
     <div class="col-md-3"><div class="spa-stat"><div class="icon"><i class="bi bi-people"></i></div><div class="label">Clientes totales</div><div class="value">{{ $kpis['clientes_total'] }}</div><div class="meta">{{ $kpis['clientes_activos'] }} activos</div></div></div>
     <div class="col-md-3"><div class="spa-stat info"><div class="icon"><i class="bi bi-person-plus"></i></div><div class="label">Nuevos del mes</div><div class="value">{{ $kpis['clientes_mes'] }}</div></div></div>
     <div class="col-md-3"><div class="spa-stat success"><div class="icon"><i class="bi bi-cash-coin"></i></div><div class="label">Ventas del mes</div><div class="value">{{ $sim }} {{ number_format($kpis['ventas_mes'], 2) }}</div></div></div>
-    <div class="col-md-3"><div class="spa-stat warning"><div class="icon"><i class="bi bi-calendar-check"></i></div><div class="label">Citas del mes</div><div class="value">{{ $kpis['citas_mes'] }}</div><div class="meta">{{ $kpis['citas_realizadas'] }} realizadas</div></div></div>
+    <div class="col-md-3"><div class="spa-stat warning"><div class="icon"><i class="bi bi-calendar-check"></i></div><div class="label">Citas del mes</div><div class="value">{{ $kpis['citas_mes'] }}</div><div class="meta">{{ $kpis['citas_realizadas'] }} asistidos</div></div></div>
 </div>
 
 <div class="row g-3 mb-2">
@@ -27,15 +27,15 @@
     </div></div>
 </div>
 
-<div class="row g-3">
+<div class="row g-3 mb-3">
     <div class="col-12 col-xl-7">
-        <div class="spa-card">
+        <div class="spa-card h-100">
             <h4 style="color:var(--spa-secondary)"><i class="bi bi-graph-up"></i> Ventas últimos 6 meses</h4>
             <div style="height:300px"><canvas id="cMes"></canvas></div>
         </div>
     </div>
     <div class="col-12 col-xl-5">
-        <div class="spa-card">
+        <div class="spa-card h-100">
             <h4 style="color:var(--spa-secondary)"><i class="bi bi-exclamation-triangle text-spa-warning"></i> Productos con stock bajo</h4>
             @if($stockBajo->isEmpty())
                 <div class="alert alert-success"><i class="bi bi-check-circle"></i><div>¡Todos los productos están con stock adecuado!</div></div>
@@ -53,6 +53,69 @@
                         @endforeach
                         </tbody>
                     </table>
+                </div>
+            @endif
+        </div>
+    </div>
+</div>
+
+{{-- Rango de año de nacimiento de clientes --}}
+<div class="row g-3">
+    <div class="col-12">
+        <div class="spa-card">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div>
+                    <h4 class="mb-0" style="color:var(--spa-secondary)"><i class="bi bi-calendar-heart text-spa-primary"></i> Rango de año de nacimiento de clientes</h4>
+                    <small class="text-spa-muted">Distribución por tramos de 5 años según fecha de nacimiento registrada</small>
+                </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    @if($resumenNacimiento['min_anio'] && $resumenNacimiento['max_anio'])
+                        <span class="spa-badge dark tabular-nums">{{ $resumenNacimiento['min_anio'] }} – {{ $resumenNacimiento['max_anio'] }}</span>
+                    @endif
+                    @if($resumenNacimiento['edad_prom'] !== null)
+                        <span class="spa-badge info tabular-nums">Prom. {{ number_format($resumenNacimiento['edad_prom'], 1) }} años</span>
+                    @endif
+                    <span class="spa-badge success tabular-nums">{{ $resumenNacimiento['con_fecha'] }} con fecha</span>
+                    @if($resumenNacimiento['sin_fecha'] > 0)
+                        <span class="spa-badge warning tabular-nums">{{ $resumenNacimiento['sin_fecha'] }} sin fecha</span>
+                    @endif
+                </div>
+            </div>
+
+            @if($rangosNacimiento->isEmpty())
+                <div class="text-center py-4 text-spa-muted">
+                    <i class="bi bi-calendar-x" style="font-size:2rem;opacity:.4"></i>
+                    <p class="mt-2 mb-0">Aún no hay clientes con fecha de nacimiento registrada.</p>
+                </div>
+            @else
+                <div class="row g-3 align-items-center">
+                    <div class="col-12 col-lg-7">
+                        <div style="height:260px"><canvas id="cNac"></canvas></div>
+                    </div>
+                    <div class="col-12 col-lg-5">
+                        <div class="d-flex flex-column gap-2">
+                            @foreach($rangosNacimiento as $r)
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1" style="font-size:.82rem">
+                                        <span class="d-inline-flex align-items-center gap-2 fw-semibold" style="color:var(--spa-secondary)">
+                                            <span style="width:10px;height:10px;border-radius:50%;background:{{ $r['color'] }};flex-shrink:0"></span>
+                                            <span class="tabular-nums">{{ $r['label'] }}</span>
+                                            @if($resumenNacimiento['rango_mayor'] && $resumenNacimiento['rango_mayor']['label'] === $r['label'])
+                                                <span class="spa-badge info" style="font-size:.64rem;padding:1px 6px">Mayoría</span>
+                                            @endif
+                                        </span>
+                                        <span class="tabular-nums">
+                                            <span class="text-spa-muted me-1">{{ $r['cantidad'] }} {{ $r['cantidad'] === 1 ? 'cliente' : 'clientes' }}</span>
+                                            <strong style="color:var(--spa-secondary-dark)">{{ number_format($r['porcentaje'], 1) }}%</strong>
+                                        </span>
+                                    </div>
+                                    <div style="height:7px;border-radius:999px;background:var(--spa-border-soft);overflow:hidden">
+                                        <div style="height:100%;width:{{ $r['porcentaje'] }}%;border-radius:999px;background:{{ $r['color'] }};transition:width .3s ease"></div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
             @endif
         </div>
@@ -86,5 +149,47 @@ if (ctx) {
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { backgroundColor:'rgba(46,28,51,.95)', titleColor:'#fff', bodyColor:'#fff' } }, scales: { y: { beginAtZero: true } } }
     });
 }
+
+@if($rangosNacimiento->isNotEmpty())
+const ctxNac = document.getElementById('cNac');
+if (ctxNac) {
+    const rangos = @json($rangosNacimiento);
+    new Chart(ctxNac, {
+        type: 'bar',
+        data: {
+            labels: rangos.map(r => r.label),
+            datasets: [{
+                label: 'Clientes',
+                data: rangos.map(r => r.cantidad),
+                backgroundColor: rangos.map(r => r.color),
+                borderRadius: 8,
+                maxBarThickness: 56,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(46,28,51,.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    callbacks: {
+                        label: (item) => {
+                            const r = rangos[item.dataIndex];
+                            return ` ${r.cantidad} ${r.cantidad === 1 ? 'cliente' : 'clientes'} (${r.porcentaje.toFixed(1)}%)`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+}
+@endif
 </script>
 @endpush
