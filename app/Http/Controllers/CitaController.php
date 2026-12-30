@@ -31,7 +31,7 @@ class CitaController extends Controller
         $fechaFin = $fechaInicio->copy()->addDays(6);
 
         $filtros = $this->extraerFiltros($request);
-        $query = Cita::with(['cliente', 'profesional', 'cabina', 'servicios'])
+        $query = Cita::with(['cliente', 'profesional', 'cabina', 'servicios', 'ventaActiva'])
             ->whereBetween('fecha', [$fechaInicio->format('Y-m-d'), $fechaFin->format('Y-m-d')]);
 
         $this->aplicarFiltros($query, $filtros);
@@ -72,7 +72,7 @@ class CitaController extends Controller
     public function lista(Request $request): View
     {
         $filtros = $this->extraerFiltros($request);
-        $query = Cita::with(['cliente', 'profesional', 'cabina', 'servicios']);
+        $query = Cita::with(['cliente', 'profesional', 'cabina', 'servicios', 'ventaActiva']);
 
         $this->aplicarFiltros($query, $filtros);
 
@@ -92,13 +92,16 @@ class CitaController extends Controller
         ], $this->catalogosFiltros()));
     }
 
-    public function create(Request $request): View
+    public function create(Request $request): View|RedirectResponse
     {
+        if (auth()->user()->rol === 'cajero' && ! $request->boolean('sin_cita')) {
+            return redirect()->route('citas.create', ['sin_cita' => 1]);
+        }
         $cita = new Cita([
             'cliente_id'  => $request->filled('cliente_id') ? $request->integer('cliente_id') : null,
             'cabina_id'   => $request->filled('cabina_id') ? $request->integer('cabina_id') : null,
             'fecha'       => $request->get('fecha', now()->format('Y-m-d')),
-            'hora_inicio' => $request->get('hora', '10:00'),
+            'hora_inicio' => $request->get('hora', $request->boolean('sin_cita') ? now()->format('H:i') : null),
             'estado'      => 'pendiente',
         ]);
         return $this->vistaForm($cita);
@@ -106,20 +109,44 @@ class CitaController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $datos = $this->validar($request);
+        $sinCita = $request->boolean('sin_cita');
+        abort_if(auth()->user()->rol === 'cajero' && ! $sinCita, 403);
+        if ($sinCita) {
+            $request->merge(['fecha' => now()->format('Y-m-d'), 'hora_inicio' => now()->format('H:i'), 'estado' => 'confirmada']);
+        }
+        $datos = $this->validar($request, Cabina::where('activo', true)->exists());
+        $profesional = $sinCita ? (auth()->user()->rol === 'profesional' ? auth()->id() : $request->input('profesional_id')) : null;
 
-        DB::transaction(function () use ($datos) {
+        if (! $request->boolean('confirmar_duplicado')) {
+            $minutos = max(1, (int) $this->resolverTratamientos($datos['tratamiento_ids'])->sum('duracion_min'));
+            $inicio = Carbon::parse($datos['hora_inicio']);
+            $previa = Cita::where('cliente_id', $datos['cliente_id'])->whereDate('fecha', $datos['fecha'])
+                ->whereNotIn('estado', ['cancelada', 'no_show'])
+                ->where('hora_inicio', '<', $inicio->copy()->addMinutes($minutos)->format('H:i:s'))
+                ->where('hora_fin', '>', $inicio->format('H:i:s'))
+                ->first();
+            if ($previa) {
+                throw ValidationException::withMessages([
+                    'duplicado' => 'Este cliente ya tiene una cita a las ' . substr($previa->hora_inicio, 0, 5) . '. Marca "Guardar de todas formas" si quieres otra.',
+                ]);
+            }
+        }
+
+        $cita = DB::transaction(function () use ($datos, $sinCita, $profesional) {
             $tratamientosSel = $this->resolverTratamientos($datos['tratamiento_ids']);
             $duracion = max(1, (int) $tratamientosSel->sum('duracion_min'));
             $totalCita = round((float) $tratamientosSel->sum('precio'), 2);
 
-            $this->validarAgenda($datos, $duracion, null, true);
+            if (! $sinCita) {
+                $this->validarAgenda($datos, $duracion, null, true);
+            }
 
             $horaFin = Carbon::parse($datos['hora_inicio'])->addMinutes($duracion);
 
             $cita = Cita::create([
                 'cliente_id'     => $datos['cliente_id'],
-                'profesional_id' => $datos['estado'] === 'realizada' ? auth()->id() : null,
+                'profesional_id' => $datos['estado'] === 'realizada' ? auth()->id() : $profesional,
+                'sin_cita'       => $sinCita,
                 'cabina_id'      => $datos['cabina_id'] ?? null,
                 'fecha'          => $datos['fecha'],
                 'hora_inicio'    => $datos['hora_inicio'],
@@ -139,7 +166,13 @@ class CitaController extends Controller
                     'precio'         => $tratamiento->precio,
                 ]);
             }
+
+            return $cita;
         });
+
+        if ($request->boolean('cobrar')) {
+            return redirect()->route('ventas.tpv', ['cita_id' => $cita->id]);
+        }
 
         return redirect()->route('citas.index')->with('success', 'Cita creada correctamente.');
     }
@@ -228,7 +261,7 @@ class CitaController extends Controller
                 ->with('success', 'Cita actualizada. Cliente y tratamientos se mantuvieron porque la venta ' . $ventaActiva->numero . ' ya está registrada.');
         }
 
-        $datos = $this->validar($request);
+        $datos = $this->validar($request, Cabina::where('activo', true)->exists());
 
         DB::transaction(function () use ($datos, $cita) {
             $cita = Cita::whereKey($cita->id)->lockForUpdate()->firstOrFail();
@@ -659,32 +692,7 @@ class CitaController extends Controller
             }
         }
 
-        // 4. Evitar cruces de sucursal (solo para estados activos)
-        if (in_array($estado, ['cancelada', 'no_show'], true)) {
-            return;
-        }
-
-        $inicioSql = $inicioCita->format('H:i:s');
-        $finSql = $finCita->format('H:i:s');
-        $fechaSql = $fechaCarbon->format('Y-m-d');
-
-        if (! empty($datos['cabina_id'])) {
-            $cruceCab = Cita::with('cliente')
-                ->whereDate('fecha', $fechaSql)
-                ->where('cabina_id', $datos['cabina_id'])
-                ->whereNotIn('estado', ['cancelada', 'no_show'])
-                ->when($cita, fn ($q) => $q->where('id', '!=', $cita->id))
-                ->where('hora_inicio', '<', $finSql)
-                ->where('hora_fin', '>', $inicioSql)
-                ->first();
-
-            if ($cruceCab) {
-                $rango = substr((string) $cruceCab->hora_inicio, 0, 5) . '–' . substr((string) $cruceCab->hora_fin, 0, 5);
-                throw ValidationException::withMessages([
-                    'cabina_id' => 'La sucursal ya está ocupada (' . ($cruceCab->cliente?->nombre_completo ?? '#' . $cruceCab->id) . ') de ' . $rango . '.',
-                ]);
-            }
-        }
+        // Se permiten varias citas a la misma hora en una sucursal.
     }
 
     protected function resolverTratamientos(array $ids)
@@ -696,12 +704,12 @@ class CitaController extends Controller
             ->values();
     }
 
-    protected function validar(Request $request): array
+    protected function validar(Request $request, bool $requerirSucursal = false): array
     {
         $datos = $request->validate([
             'cliente_id'        => 'required|exists:clientes,id',
             'profesional_id'    => 'nullable|exists:users,id',
-            'cabina_id'         => 'nullable|exists:cabinas,id',
+            'cabina_id'         => [$requerirSucursal ? 'required' : 'nullable', 'exists:cabinas,id'],
             'tratamiento_ids'   => 'required_without:tratamiento_id|array|min:1',
             'tratamiento_ids.*' => 'integer|exists:tratamientos,id',
             'tratamiento_id'    => 'nullable|exists:tratamientos,id',
@@ -710,6 +718,7 @@ class CitaController extends Controller
             'estado'            => 'required|in:pendiente,confirmada,realizada,cancelada,no_show',
             'notas'             => 'nullable|string',
         ], [
+            'cabina_id.required'               => 'Debes seleccionar una sucursal.',
             'tratamiento_ids.required_without' => 'Debes seleccionar al menos un tratamiento.',
             'tratamiento_ids.min'              => 'Debes seleccionar al menos un tratamiento.',
         ]);
@@ -737,6 +746,7 @@ class CitaController extends Controller
     {
         $query
             ->when($filtros['cabina_id'] !== '', fn ($q) => $q->where('cabina_id', $filtros['cabina_id']))
+            ->when($filtros['estado'] === '' && ! request()->boolean('canceladas'), fn ($q) => $q->where('estado', '!=', 'cancelada'))
             ->when($filtros['estado'] !== '', fn ($q) => $q->where('estado', $filtros['estado']))
             ->when($filtros['q'] !== '', function ($q) use ($filtros) {
                 $termino = '%' . $filtros['q'] . '%';

@@ -325,6 +325,8 @@
 @endpush
 
 @section('contenido')
+@php $sinCerrar = \App\Models\Cita::whereDate('fecha', '<', today())->whereIn('estado', ['pendiente', 'confirmada'])->when(auth()->user()->rol === 'profesional', fn ($q) => $q->where('profesional_id', auth()->id()))->count(); @endphp
+@if($sinCerrar)<div class="alert alert-warning">Hay {{ $sinCerrar }} cita(s) pasadas sin cerrar. <a href="{{ route('citas.lista') }}">Revisar</a></div>@endif
     @php
         $simbolo = $configEmpresa?->simbolo_moneda ?? 'Bs';
         $hora    = (int) now()->format('H');

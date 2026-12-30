@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('titulo', 'Inicio') · {{ $configEmpresa->nombre_empresa ?? config('app.name') }}</title>
 
@@ -13,7 +13,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('vendor/clockpicker/bootstrap4-clockpicker.min.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/air-datepicker/air-datepicker.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}?v=19" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}?v=20" rel="stylesheet">
 
     @if($configEmpresa)
         <style>
@@ -75,7 +75,7 @@
     <script src="{{ asset('vendor/clockpicker/bootstrap4-clockpicker.min.js') }}"></script>
     <script src="{{ asset('vendor/air-datepicker/air-datepicker.js') }}"></script>
     <script src="{{ asset('vendor/air-datepicker/locale/es.js') }}"></script>
-    <script src="{{ asset('js/app.js') }}?v=16"></script>
+    <script src="{{ asset('js/app.js') }}?v=18"></script>
     @stack('scripts')
 </body>
 </html>

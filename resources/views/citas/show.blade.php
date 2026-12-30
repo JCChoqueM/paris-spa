@@ -369,8 +369,8 @@
 @php
     $sim = $configEmpresa?->simbolo_moneda ?? 'Bs';
     $user = auth()->user();
-    $puedeAgendar = $user?->tieneRol(['admin', 'recepcionista']) ?? false;
-    $puedeCobrar = $user?->tieneRol(['admin', 'recepcionista', 'cajero']) ?? false;
+    $puedeAgendar = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
+    $puedeCobrar = $user?->tieneRol(['admin', 'recepcionista', 'cajero', 'profesional']) ?? false;
     $puedeCambiarEstado = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
     $duracionTotal = (int) $cita->servicios->sum('duracion_min');
 

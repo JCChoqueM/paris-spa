@@ -52,7 +52,7 @@
     $sim = $configEmpresa?->simbolo_moneda ?? 'Bs';
     $puedeEditarCliente = $user?->tieneRol(['admin', 'recepcionista', 'cajero']) ?? false;
     $puedeRegistrarHistorial = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
-    $puedeAgendar = $user?->tieneRol(['admin', 'recepcionista']) ?? false;
+    $puedeAgendar = $user?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
     $esAdmin = $user?->esAdmin() ?? false;
     $statCol = $puedeEditarCliente ? 'col-md-6' : 'col-12';
     $proximoPlan = $cliente->historiales->first(fn ($h) => $h->proximo_encuentro_fecha || trim((string) $h->proximo_encuentro_plan) !== '');

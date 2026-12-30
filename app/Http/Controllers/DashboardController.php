@@ -22,7 +22,7 @@ class DashboardController extends Controller
         $esAdmin = $user->esAdmin();
         $esProfesional = $user->rol === 'profesional';
         $puedeVender = $user->tieneRol(['admin', 'recepcionista', 'cajero']);
-        $puedeAgendar = $user->tieneRol(['admin', 'recepcionista']);
+        $puedeAgendar = $user->tieneRol(['admin', 'recepcionista', 'profesional']);
 
         $permisos = [
             'verFinanzasAdmin' => $esAdmin,
@@ -35,7 +35,7 @@ class DashboardController extends Controller
         $inicioSemana = Carbon::now()->startOfWeek();
 
         /* ============== KPIs ============== */
-        $citasHoyQuery = Cita::whereDate('fecha', $hoy)->whereNotIn('estado', ['cancelada']);
+        $citasHoyQuery = Cita::whereDate('fecha', $hoy)->whereNotIn('estado', ['cancelada', 'no_show']);
         if ($esProfesional) {
             $citasHoyQuery->where('profesional_id', $user->id);
         }
@@ -177,7 +177,7 @@ class DashboardController extends Controller
             ->join('citas', 'citas.id', '=', 'cita_servicios.cita_id')
             ->when($esProfesional, fn ($q) => $q->where('citas.profesional_id', $user->id))
             ->whereDate('citas.fecha', '>=', Carbon::today()->subDays(30))
-            ->where('citas.estado', '!=', 'cancelada')
+            ->whereNotIn('citas.estado', ['cancelada', 'no_show'])
             ->groupBy('cita_servicios.descripcion')
             ->orderByDesc('total')
             ->limit(6)

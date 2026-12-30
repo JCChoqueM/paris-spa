@@ -33,6 +33,10 @@
             <i class="bi bi-cash-coin"></i> Punto de Venta
         </a>
     @endif
+    @if(auth()->user()->rol === 'profesional')
+        <a href="{{ route('ventas.tpv') }}" class="nav-link"><i class="bi bi-cash-coin"></i> Punto de Venta</a>
+    @endif
+    <a href="{{ route('caja.index') }}" class="nav-link"><i class="bi bi-safe"></i> Cierre de caja</a>
     <a href="{{ route('clientes.index') }}" class="nav-link {{ str_starts_with($rutaActual, 'clientes') ? 'active' : '' }}">
         <i class="bi bi-people"></i> Clientes
     </a>

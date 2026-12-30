@@ -2,15 +2,24 @@
 @section('titulo', $cliente->exists ? 'Editar cliente' : 'Nuevo cliente')
 
 @section('contenido')
+@php
+    $volverAVal = !$cliente->exists ? old('volver_a', $volverA ?? null) : null;
+    $rutaVolver = $volverAVal && in_array($volverAVal, ['citas.index', 'citas.lista', 'citas.create'], true)
+        ? route($volverAVal)
+        : route('clientes.index');
+@endphp
 @include('layouts.partials.errors')
 
 <form method="POST" action="{{ $cliente->exists ? route('clientes.update', $cliente) : route('clientes.store') }}">
     @csrf @if($cliente->exists) @method('PUT') @endif
+    @if($volverAVal)
+        <input type="hidden" name="volver_a" value="{{ $volverAVal }}">
+    @endif
 
     <div class="spa-card">
         <div class="spa-card-header">
             <h3><i class="bi bi-person-vcard text-spa-primary"></i> {{ $cliente->exists ? 'Editar cliente' : 'Nuevo cliente' }}</h3>
-            <a href="{{ route('clientes.index') }}" class="btn btn-spa-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
+            <a href="{{ $rutaVolver }}" class="btn btn-spa-secondary"><i class="bi bi-arrow-left"></i> Volver</a>
         </div>
 
         <h5 style="color:var(--spa-secondary);margin-bottom:1rem">Datos personales</h5>
@@ -60,7 +69,7 @@
 
         <hr style="border-color:var(--spa-border-soft)">
         <div class="d-flex justify-content-end gap-2">
-            <a href="{{ route('clientes.index') }}" class="btn btn-spa-secondary">Cancelar</a>
+            <a href="{{ $rutaVolver }}" class="btn btn-spa-secondary">Cancelar</a>
             <button class="btn btn-spa-primary"><i class="bi bi-save"></i> Guardar</button>
         </div>
     </div>

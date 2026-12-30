@@ -533,7 +533,7 @@
 
 @section('contenido')
 @php
-    $puedeAgendar = auth()->user()?->tieneRol(['admin', 'recepcionista']) ?? false;
+    $puedeAgendar = auth()->user()?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
     $paramsLista = array_merge($queryBase);
     $totalSemana = $dias->sum(fn ($d) => $d['citas']->count());
     $tintHex = function (?string $hex, float $mix = 0.24): string {
@@ -561,6 +561,7 @@
                 <a href="{{ route('citas.index', $queryBase) }}" class="active"><i class="bi bi-calendar-week"></i> Calendario</a>
                 <a href="{{ route('citas.lista', $paramsLista) }}"><i class="bi bi-list-ul"></i> Lista</a>
             </div>
+            <a href="{{ request()->fullUrlWithQuery(['canceladas' => request()->boolean('canceladas') ? 0 : 1]) }}" class="btn btn-spa-secondary"><i class="bi {{ request()->boolean('canceladas') ? 'bi-check-square' : 'bi-square' }}"></i> Mostrar canceladas</a>
             @if($puedeAgendar)
                 <a href="{{ route('citas.create') }}" class="btn btn-spa-primary"><i class="bi bi-plus-lg"></i> Nueva cita</a>
             @endif
@@ -820,6 +821,7 @@
                                     <span class="cal-estado-tag {{ $c->estado }}">{{ $c->estado_label }}</span>
                                 </div>
                                 <span class="cliente">{{ $c->cliente?->nombre_completo ?? '—' }}</span>
+                                <div>{!! $c->etiquetas !!}</div>
                                 @if($servTxt)
                                     <div class="servicio">{{ $servTxt }}</div>
                                 @endif

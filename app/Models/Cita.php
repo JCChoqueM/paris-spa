@@ -8,7 +8,7 @@ class Cita extends Model
 {
     protected $fillable = [
         'cliente_id', 'profesional_id', 'cabina_id', 'fecha',
-        'hora_inicio', 'hora_fin', 'estado', 'total', 'notas', 'creado_por',
+        'hora_inicio', 'hora_fin', 'estado', 'total', 'notas', 'creado_por', 'sin_cita',
     ];
 
     protected $casts = [
@@ -90,6 +90,21 @@ class Cita extends Model
             'no_show'    => 'No asistió',
             default      => ucfirst((string) $this->estado),
         };
+    }
+
+    public function getEtiquetasAttribute(): string
+    {
+        $h = $this->sin_cita ? '<span class="badge bg-secondary">Sin cita previa</span> ' : '';
+        if (in_array($this->estado, ['pendiente', 'confirmada'], true) && $this->fecha->lt(today())) {
+            $h .= '<span class="badge bg-dark">Sin cerrar</span> ';
+        }
+        if ($this->ventaActiva) {
+            $h .= '<span class="badge bg-success">✓ Cobrada</span>';
+        } elseif ($this->estado === 'realizada') {
+            $url = e(route('ventas.tpv', ['cita_id' => $this->id]));
+            $h .= '<span class="badge bg-warning text-dark" style="cursor:pointer" onclick="event.preventDefault();location.href=\''.$url.'\'">Por cobrar</span>';
+        }
+        return $h;
     }
 
     public function recalcularTotal(): void

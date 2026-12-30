@@ -31,15 +31,43 @@ class ClienteController extends Controller
         return view('clientes.index', compact('clientes', 'q'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('clientes.form', ['cliente' => new Cliente(['activo' => true])]);
+        $volverA = $this->resolverVolverA($request->input('volver_a'));
+
+        return view('clientes.form', [
+            'cliente' => new Cliente(['activo' => true]),
+            'volverA' => $volverA,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        Cliente::create($this->validar($request));
+        $cliente = Cliente::create($this->validar($request));
+        $volverA = $this->resolverVolverA($request->input('volver_a'));
+
+        if ($volverA === 'citas.create') {
+            return redirect()->route('citas.create', ['cliente_id' => $cliente->id])
+                ->with('success', 'Cliente registrado. Ya puedes continuar agendando la cita.');
+        }
+
+        if ($volverA !== null) {
+            return redirect()->route($volverA)->with('success', 'Cliente registrado.');
+        }
+
         return redirect()->route('clientes.index')->with('success', 'Cliente registrado.');
+    }
+
+    protected function resolverVolverA(?string $ruta): ?string
+    {
+        $permitidas = ['citas.index', 'citas.lista', 'citas.create'];
+        if (! in_array($ruta, $permitidas, true)) {
+            return null;
+        }
+        if ($ruta === 'citas.create' && ! auth()->user()?->tieneRol(['admin', 'recepcionista', 'profesional'])) {
+            return 'citas.index';
+        }
+        return $ruta;
     }
 
     public function show(Cliente $cliente): View

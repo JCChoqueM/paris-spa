@@ -866,6 +866,15 @@
 @endpush
 
 @section('contenido')
+@if(!$citaCobro)
+<div class="alert alert-light border">
+    <a href="{{ route('citas.create', ['sin_cita' => 1]) }}" class="btn btn-sm btn-spa-primary">Servicio sin cita</a>
+    @if($citasHoy->count()) <strong class="ms-2">Citas de hoy sin cobrar:</strong>
+        @foreach($citasHoy as $h)<a class="btn btn-sm btn-outline-secondary m-1" href="{{ route('ventas.tpv', ['cita_id' => $h->id]) }}">{{ substr($h->hora_inicio, 0, 5) }} {{ $h->cliente?->nombre_completo }}</a>@endforeach
+    @endif
+</div>
+<script>window.addEventListener('load', () => document.querySelector('[onclick*="\'productos\'"]')?.click());</script>
+@endif
 @php $sim = $configImpuesto['simbolo']; @endphp
 <div class="tpv-grid">
     {{-- Catálogo --}}
@@ -876,9 +885,9 @@
         </div>
 
         <div class="tpv-tabs" role="tablist">
-            <button type="button" class="tpv-tab active" role="tab" onclick="cambiarTab('servicios', this)">
+            @if($citaCobro)<button type="button" class="tpv-tab active" role="tab" onclick="cambiarTab('servicios', this)">
                 <i class="bi bi-flower2"></i> Servicios <span class="tab-cnt">{{ $tratamientos->count() }}</span>
-            </button>
+            </button>@endif
             <button type="button" class="tpv-tab" role="tab" onclick="cambiarTab('productos', this)">
                 <i class="bi bi-box-seam"></i> Productos <span class="tab-cnt">{{ $productos->count() }}</span>
             </button>

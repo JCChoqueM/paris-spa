@@ -18,6 +18,28 @@
         });
     }
 
+    // Mantener .spa-topbar fijo en el viewport visual (especialmente con teclado virtual abierto)
+    const topbarEl = document.querySelector('.spa-topbar');
+    if (window.visualViewport) {
+        let vvRaf = null;
+        const syncVisualViewport = () => {
+            vvRaf = null;
+            const vv = window.visualViewport;
+            document.documentElement.style.setProperty('--spa-vvh', `${Math.round(vv.height)}px`);
+            if (topbarEl) {
+                const offsetTop = Math.max(0, vv.offsetTop);
+                topbarEl.style.transform = offsetTop > 0.5 ? `translate3d(0, ${offsetTop}px, 0)` : '';
+            }
+        };
+        const scheduleSync = () => {
+            if (!vvRaf) vvRaf = requestAnimationFrame(syncVisualViewport);
+        };
+        window.visualViewport.addEventListener('scroll', scheduleSync, { passive: true });
+        window.visualViewport.addEventListener('resize', scheduleSync, { passive: true });
+        window.addEventListener('scroll', scheduleSync, { passive: true });
+        syncVisualViewport();
+    }
+
     // Tabs simples
     document.querySelectorAll('.spa-tabs').forEach((tabsEl) => {
         const tabs = tabsEl.querySelectorAll('.tab');
@@ -111,6 +133,20 @@
                 }
             }
 
+            function redondearHoraA5(h, m) {
+                let min = Math.round(m / 5) * 5;
+                let hr = h;
+                if (min >= 60) {
+                    min = 0;
+                    hr = (hr + 1) % 24;
+                }
+                if (tieneRango) {
+                    if (hr < minH) { hr = minH; min = 0; }
+                    if (hr > maxH) { hr = maxH; min = 55; }
+                }
+                return { h: hr, m: min };
+            }
+
             $wrapper.clockpicker({
                 placement: 'bottom',
                 align: 'left',
@@ -118,6 +154,7 @@
                 donetext: 'Aceptar',
                 twelvehour: false,
                 vibrate: true,
+                minutestep: 5,
                 disabledhours: disabledHours
             });
 
@@ -128,14 +165,13 @@
                 const inst = $wrapper.data('clockpicker');
                 if (!inst || !inst.hoursView) return;
                 instalarSyncTickActivo(inst);
-                if (tieneRango && (inst.hours < minH || inst.hours > maxH)) {
-                    inst.hours = minH;
-                    if (inst.spanHours) {
-                        inst.spanHours.html((minH < 10 ? '0' : '') + minH);
-                    }
-                    if (typeof inst.resetClock === 'function') {
-                        inst.resetClock(false);
-                    }
+                const r = redondearHoraA5(inst.hours, inst.minutes);
+                inst.hours = r.h;
+                inst.minutes = r.m;
+                if (inst.spanHours) inst.spanHours.html((inst.hours < 10 ? '0' : '') + inst.hours);
+                if (inst.spanMinutes) inst.spanMinutes.html((inst.minutes < 10 ? '0' : '') + inst.minutes);
+                if (typeof inst.resetClock === 'function') {
+                    inst.resetClock(false);
                 }
                 inst.hoursView.find('.clockpicker-tick').each(function () {
                     const $tick = window.jQuery(this);
@@ -153,6 +189,14 @@
             });
 
             $wrapper.on('clockpicker.afterDone', function () {
+                const inst = $wrapper.data('clockpicker');
+                if (inst) {
+                    const r = redondearHoraA5(inst.hours, inst.minutes);
+                    inst.hours = r.h;
+                    inst.minutes = r.m;
+                    const hhmm = `${(r.h < 10 ? '0' : '') + r.h}:${(r.m < 10 ? '0' : '') + r.m}`;
+                    $wrapper.find('input').val(hhmm);
+                }
                 $wrapper.find('input').each(function () {
                     this.dispatchEvent(new Event('change', { bubbles: true }));
                 });

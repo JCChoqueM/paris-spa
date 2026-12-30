@@ -20,6 +20,7 @@
     <div class="col-md-3"><div class="spa-stat"><div class="icon"><i class="bi bi-box-seam"></i></div><div class="label">Productos activos</div><div class="value">{{ $kpis['productos_total'] }}</div></div></div>
     <div class="col-md-3"><div class="spa-stat danger"><div class="icon"><i class="bi bi-exclamation-triangle"></i></div><div class="label">Stock bajo</div><div class="value">{{ $kpis['productos_bajo'] }}</div></div></div>
     <div class="col-md-3"><div class="spa-stat danger"><div class="icon"><i class="bi bi-x-circle"></i></div><div class="label">Citas canceladas</div><div class="value">{{ $kpis['citas_canceladas'] }}</div></div></div>
+    <div class="col-md-3"><div class="spa-stat danger"><div class="icon"><i class="bi bi-person-x"></i></div><div class="label">No asistieron</div><div class="value">{{ $kpis['citas_no_show'] }}</div></div></div>
     <div class="col-md-3"><div class="spa-stat success"><div class="icon"><i class="bi bi-check-circle"></i></div><div class="label">% Realización</div>
         @php $tot = $kpis['citas_mes'] ?: 1; @endphp
         <div class="value">{{ round(($kpis['citas_realizadas'] / $tot) * 100) }}%</div>

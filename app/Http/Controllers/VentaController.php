@@ -24,6 +24,7 @@ class VentaController extends Controller
 {
     public function index(Request $request): View
     {
+        abort_if(auth()->user()->rol === 'profesional', 403);
         $desde = $request->get('desde', now()->subDays(30)->format('Y-m-d'));
         $hasta = $request->get('hasta', now()->format('Y-m-d'));
 
@@ -85,7 +86,8 @@ class VentaController extends Controller
         }
 
         return view('ventas.tpv', [
-            'tratamientos'      => Tratamiento::activos()->orderBy('nombre')->get(),
+            'tratamientos'      => $citaCobro ? Tratamiento::activos()->orderBy('nombre')->get() : collect(),
+            'citasHoy'          => $citaCobro ? collect() : Cita::with('cliente')->whereDate('fecha', today())->whereNotIn('estado', ['cancelada', 'no_show'])->whereDoesntHave('ventaActiva')->orderBy('hora_inicio')->get(),
             'productos'         => Producto::activos()->paraVenta()->with('stocks')->orderBy('nombre')->get(),
             'sucursales'        => $sucursales,
             'sucursalDefaultId' => $sucursalDefaultId ? (int) $sucursalDefaultId : null,
@@ -148,6 +150,9 @@ class VentaController extends Controller
 
         $tieneProductos = collect($datos['items'])->contains(fn ($it) => $it['tipo'] === 'producto' && ! empty($it['referencia_id']));
         $haySucursales = Cabina::where('activo', true)->exists();
+        if (empty($datos['cita_id']) && collect($datos['items'])->contains('tipo', 'servicio')) {
+            throw ValidationException::withMessages(['items' => 'Los servicios se cobran desde su cita. Usa "Sin cita" si no agendó.']);
+        }
         $cabinaVentaId = ! empty($datos['cabina_id']) ? (int) $datos['cabina_id'] : ($citaPrevia?->cabina_id ? (int) $citaPrevia->cabina_id : null);
         if ($tieneProductos && $haySucursales && ! $cabinaVentaId) {
             throw ValidationException::withMessages([
@@ -250,6 +255,10 @@ class VentaController extends Controller
 
             // Al cobrar cualquier cita que aún no esté realizada, marcarla realizada y registrar quién la atendió
             if ($citaVinculada && $citaVinculada->estado !== 'realizada') {
+                \DB::table('ventas')->where('id', $venta->id)->update([
+                    'estado_cita_previo'      => $citaVinculada->estado,
+                    'profesional_cita_previo' => $citaVinculada->profesional_id,
+                ]);
                 $citaVinculada->update([
                     'estado'         => 'realizada',
                     'profesional_id' => $citaVinculada->profesional_id ?: auth()->id(),
@@ -365,6 +374,7 @@ class VentaController extends Controller
 
     public function show(Venta $venta): View
     {
+        abort_if(auth()->user()->rol === 'profesional' && $venta->user_id !== auth()->id(), 403);
         $venta->load(['cliente', 'user', 'cabina', 'items', 'pagos', 'cita']);
 
         return view('ventas.show', compact('venta'));
@@ -439,6 +449,12 @@ class VentaController extends Controller
 
             // Si esta venta estuvo vinculada a una cita, dejarla disponible para cobro nuevamente
             $citaLiberada = (bool) $venta->cita_id;
+            if ($venta->cita_id && $venta->estado_cita_previo) {
+                Cita::whereKey($venta->cita_id)->where('estado', 'realizada')->update([
+                    'estado'         => $venta->estado_cita_previo,
+                    'profesional_id' => $venta->profesional_cita_previo,
+                ]);
+            }
 
             return [
                 'unidades'     => $unidadesRepuestas,

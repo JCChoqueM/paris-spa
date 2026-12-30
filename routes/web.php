@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CabinaController;
+use App\Http\Controllers\CajaController;
 use App\Http\Controllers\CategoriaProductoController;
 use App\Http\Controllers\CategoriaTratamientoController;
 use App\Http\Controllers\CitaController;
@@ -20,7 +21,7 @@ use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
+    return auth()->check() ? redirect()->route('citas.index') : redirect()->route('login');
 });
 
 // Auth
@@ -36,19 +37,21 @@ Route::middleware('auth')->group(function () {
 
     /* ======= Lectura y operación básica (todos los roles) ======= */
     Route::get('clientes', [ClienteController::class, 'index'])->name('clientes.index');
+    Route::resource('clientes', ClienteController::class)->only(['create', 'store']);
     Route::get('citas/lista', [CitaController::class, 'lista'])->name('citas.lista');
     Route::get('citas', [CitaController::class, 'index'])->name('citas.index');
     Route::get('tratamientos', [TratamientoController::class, 'index'])->name('tratamientos.index');
     Route::get('productos', [ProductoController::class, 'index'])->name('productos.index');
 
-    /* ======= Agenda: crear/editar/reprogramar citas (admin, recepcionista) ======= */
-    Route::middleware('role:admin,recepcionista')->group(function () {
-        Route::post('citas/{cita}/reprogramar', [CitaController::class, 'reprogramar'])->name('citas.reprogramar');
-        Route::resource('citas', CitaController::class)->only(['create', 'store', 'edit', 'update']);
-    });
+    Route::resource('citas', CitaController::class)->only(['create', 'store']); // cajero: solo "sin cita"
+    Route::get('caja', [CajaController::class, 'index'])->name('caja.index');
+    Route::post('caja/cerrar', [CajaController::class, 'cerrar'])->name('caja.cerrar');
+    Route::post('caja/{cierre}/confirmar', [CajaController::class, 'confirmar'])->middleware('role:admin')->name('caja.confirmar');
 
-    /* ======= Cambio de estado y productos usados en citas (admin, recepcionista, profesional) ======= */
+    /* ======= Agenda, estados, productos usados e historial clínico (admin, recepcionista, profesional) ======= */
     Route::middleware('role:admin,recepcionista,profesional')->group(function () {
+        Route::post('citas/{cita}/reprogramar', [CitaController::class, 'reprogramar'])->name('citas.reprogramar');
+        Route::resource('citas', CitaController::class)->only(['edit', 'update']);
         Route::post('citas/{cita}/estado', [CitaController::class, 'cambiarEstado'])->name('citas.estado');
         Route::post('citas/{cita}/productos', [CitaController::class, 'agregarProducto'])->name('citas.productos.store');
         Route::delete('citas/{cita}/productos/{citaProducto}', [CitaController::class, 'quitarProducto'])->name('citas.productos.destroy');
@@ -59,8 +62,11 @@ Route::middleware('auth')->group(function () {
 
     /* ======= Atención al cliente y caja (admin, recepcionista, cajero) ======= */
     Route::middleware('role:admin,recepcionista,cajero')->group(function () {
-        Route::resource('clientes', ClienteController::class)->only(['create', 'store', 'edit', 'update']);
+        Route::resource('clientes', ClienteController::class)->only(['edit', 'update']);
 
+    });
+
+    Route::middleware('role:admin,recepcionista,cajero,profesional')->group(function () {
         Route::get('ventas/tpv', [VentaController::class, 'tpv'])->name('ventas.tpv');
         Route::resource('ventas', VentaController::class)->only(['index', 'store', 'show']);
     });

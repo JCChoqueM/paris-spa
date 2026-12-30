@@ -5,8 +5,8 @@
         <i class="bi bi-search" style="font-size:4rem;color:var(--spa-primary)"></i>
         <h2 class="mt-3" style="color:var(--spa-secondary)">404 — Página no encontrada</h2>
         <p class="text-spa-muted">La página que buscas no existe o fue movida.</p>
-        <a href="{{ route('dashboard') }}" class="btn btn-spa-primary">
-            <i class="bi bi-house"></i> Ir al Dashboard
+        <a href="{{ route('citas.index') }}" class="btn btn-spa-primary">
+            <i class="bi bi-calendar-week"></i> Ir a Agenda &amp; Citas
         </a>
     </div>
 @endsection

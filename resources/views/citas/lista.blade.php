@@ -233,7 +233,7 @@
 @section('contenido')
 @php
     $sim = $configEmpresa?->simbolo_moneda ?? 'Bs';
-    $puedeAgendar = auth()->user()?->tieneRol(['admin', 'recepcionista']) ?? false;
+    $puedeAgendar = auth()->user()?->tieneRol(['admin', 'recepcionista', 'profesional']) ?? false;
     $tintHex = function (?string $hex, float $mix = 0.24): string {
         $h = ltrim((string) ($hex ?: '#7a3d5e'), '#');
         if (strlen($h) !== 6) return '#f3e8ef';
@@ -258,6 +258,8 @@
                 <a href="{{ route('citas.index', $queryBase) }}"><i class="bi bi-calendar-week"></i> Calendario</a>
                 <a href="{{ route('citas.lista', $queryBase) }}" class="active"><i class="bi bi-list-ul"></i> Lista</a>
             </div>
+            <a href="{{ route('clientes.create', ['volver_a' => 'citas.lista']) }}" class="btn btn-spa-secondary"><i class="bi bi-person-plus"></i> Nuevo cliente</a>
+            <a href="{{ request()->fullUrlWithQuery(['canceladas' => request()->boolean('canceladas') ? 0 : 1]) }}" class="btn btn-spa-secondary"><i class="bi {{ request()->boolean('canceladas') ? 'bi-check-square' : 'bi-square' }}"></i> Mostrar canceladas</a>
             @if($puedeAgendar)
                 <a href="{{ route('citas.create') }}" class="btn btn-spa-primary"><i class="bi bi-plus-lg"></i> Nueva cita</a>
             @endif
@@ -444,7 +446,7 @@
                             @endif
                         </td>
                         <td class="c-estado" style="white-space:nowrap">
-                            <span class="spa-badge {{ $c->estado_badge }}">{{ $c->estado_label }}</span>
+                            <span class="spa-badge {{ $c->estado_badge }}">{{ $c->estado_label }}</span> {!! $c->etiquetas !!}
                             @if($c->estado === 'realizada' && $c->profesional)
                                 <div class="atendida-por d-block" title="Atendida por {{ $c->profesional->name }}">
                                     <i class="bi bi-person-check-fill"></i> {{ $c->profesional->name }}
